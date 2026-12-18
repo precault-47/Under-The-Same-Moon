@@ -1,0 +1,3237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Under the Same Moon — A Little Universe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Plus+Jakarta+Sans:wght@300;400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* ========================================================================
+       DESIGN TOKENS & RESET
+       ======================================================================== */
+    :root {
+      --bg-deep: #060918;
+      --bg-mid: #0f1635;
+      --lavender: #c4b5fd;
+      --blush: #f5c6df;
+      --silver: #e2e8f0;
+      --gold: #f3d89c;
+      --text-main: #e8eef8;
+      --text-muted: rgba(226, 232, 240, 0.72);
+      --font-serif: 'Cormorant Garamond', Georgia, serif;
+      --font-hand: 'Caveat', cursive;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      overflow-x: hidden;
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    ::selection {
+      background: rgba(196, 181, 253, 0.3);
+      color: #ffffff;
+    }
+
+    button, input, textarea {
+      font-family: inherit;
+    }
+
+    .font-serif { font-family: var(--font-serif); }
+    .font-hand { font-family: var(--font-hand); }
+    .hidden { display: none !important; }
+
+    /* ========================================================================
+       PERSISTENT BACKGROUND CANVAS & GLASS SURFACES
+       ======================================================================== */
+    #night-sky-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .moon-glass {
+      background: linear-gradient(145deg, rgba(22, 28, 56, 0.65), rgba(11, 16, 38, 0.48));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(196, 181, 253, 0.2);
+      box-shadow: 0 12px 40px rgba(3, 6, 20, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    /* ========================================================================
+       ANIMATIONS
+       ======================================================================== */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-9px); }
+    }
+
+    @keyframes wiggle {
+      0%, 100% { transform: rotate(-6deg); }
+      50% { transform: rotate(8deg); }
+    }
+
+    @keyframes blink {
+      0%, 92%, 100% { transform: scaleY(1); }
+      96% { transform: scaleY(0.1); }
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.65; }
+      50% { opacity: 1; }
+    }
+
+    @keyframes bounceSoft {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(6px); }
+    }
+
+    @keyframes moonRipple {
+      0% { transform: scale(1); opacity: 0.78; }
+      100% { transform: scale(1.75); opacity: 0; }
+    }
+
+    @keyframes cardEmerge {
+      0% { opacity: 0; transform: translateY(16px) scale(0.97); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes orbitSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes envelopeFly {
+      0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+      35% { transform: translate(24px, -110px) scale(0.82) rotate(8deg); opacity: 0.98; }
+      75% { transform: translate(-14px, -245px) scale(0.5) rotate(-6deg); opacity: 0.85; }
+      100% { transform: translate(0, -320px) scale(0.15) rotate(0deg); opacity: 0; }
+    }
+
+    .animate-float { animation: floatSlow 6.5s ease-in-out infinite; }
+    .animate-wiggle { animation: wiggle 2.6s ease-in-out infinite; }
+    .animate-blink { animation: blink 4.8s ease-in-out infinite; transform-origin: 90px 84px; }
+    .animate-pulse-soft { animation: pulseSoft 2.8s ease-in-out infinite; }
+    .animate-bounce-soft { animation: bounceSoft 2.2s ease-in-out infinite; }
+    .animate-emerge { animation: cardEmerge 0.7s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .animate-float, .animate-wiggle, .animate-blink, .animate-pulse-soft, .animate-bounce-soft {
+        animation: none !important;
+      }
+    }
+
+    /* ========================================================================
+       FLOATING CONTROLS (SOUND TOGGLE & CHAPTER PROGRESS)
+       ======================================================================== */
+    .sound-toggle {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      color: var(--silver);
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      transition: all 0.3s ease;
+    }
+
+    .sound-toggle:hover {
+      color: #ffffff;
+      border-color: rgba(243, 216, 156, 0.45);
+    }
+
+    .sound-toggle svg {
+      width: 15px;
+      height: 15px;
+    }
+
+    .chapter-nav-desktop {
+      display: none;
+      position: fixed;
+      right: 22px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 45;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 13px;
+    }
+
+    @media (min-width: 1024px) {
+      .chapter-nav-desktop { display: flex; }
+    }
+
+    .chapter-dot-btn {
+      background: none;
+      border: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      padding: 2px 0;
+      color: inherit;
+    }
+
+    .chapter-dot-label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.16em;
+      color: rgba(226, 232, 240, 0.65);
+      opacity: 0;
+      transform: translateX(4px);
+      transition: all 0.3s ease;
+    }
+
+    .chapter-dot-btn:hover .chapter-dot-label,
+    .chapter-dot-btn.active .chapter-dot-label {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .chapter-dot-btn.active .chapter-dot-label {
+      color: var(--gold);
+    }
+
+    .chapter-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: rgba(226, 232, 240, 0.35);
+      transition: all 0.3s ease;
+    }
+
+    .chapter-dot-btn.active .chapter-dot {
+      width: 10px;
+      height: 10px;
+      background: var(--gold);
+      box-shadow: 0 0 12px var(--gold);
+    }
+
+    .chapter-nav-mobile {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      z-index: 45;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 999px;
+    }
+
+    @media (min-width: 1024px) {
+      .chapter-nav-mobile { display: none; }
+    }
+
+    .mobile-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(226, 232, 240, 0.35);
+      cursor: pointer;
+      transition: all 0.3s ease;
+      padding: 0;
+    }
+
+    .mobile-dot.active {
+      width: 16px;
+      background: var(--gold);
+      box-shadow: 0 0 8px var(--gold);
+    }
+
+    /* ========================================================================
+       COMMON LAYOUT & TYPOGRAPHY
+       ======================================================================== */
+    .story-section {
+      position: relative;
+      z-index: 10;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 92px 20px;
+      max-width: 960px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    .chapter-kicker {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.28em;
+      color: rgba(196, 181, 253, 0.85);
+      margin-bottom: 12px;
+    }
+
+    .chapter-kicker.gold {
+      color: rgba(243, 216, 156, 0.9);
+    }
+
+    .chapter-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.1rem, 5vw, 3.35rem);
+      font-weight: 400;
+      color: #ffffff;
+      line-height: 1.18;
+      margin-bottom: 18px;
+    }
+
+    .chapter-lead {
+      font-size: clamp(0.95rem, 2.2vw, 1.08rem);
+      color: rgba(232, 238, 248, 0.84);
+      font-weight: 300;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+
+    .btn-celestial {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 30px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(196, 181, 253, 0.24), rgba(243, 216, 156, 0.2), rgba(245, 198, 223, 0.22));
+      border: 1px solid rgba(243, 216, 156, 0.45);
+      color: #ffffff;
+      font-size: 15px;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      box-shadow: 0 0 28px rgba(196, 181, 253, 0.22);
+      transition: all 0.35s ease;
+    }
+
+    .btn-celestial:hover:not(:disabled) {
+      transform: translateY(-2px);
+      border-color: rgba(243, 216, 156, 0.78);
+      box-shadow: 0 0 42px rgba(243, 216, 156, 0.36);
+    }
+
+    .btn-celestial:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-subtle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 18px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(226, 232, 240, 0.25);
+      color: var(--silver);
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .btn-subtle:hover {
+      color: #ffffff;
+      border-color: rgba(243, 216, 156, 0.5);
+      background: rgba(255, 255, 255, 0.09);
+    }
+
+    /* ========================================================================
+       LUMINOUS MOON COMPONENT
+       ======================================================================== */
+    .moon-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+
+    .moon-wrap.interactive {
+      cursor: pointer;
+    }
+
+    .moon-halo {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      transform: scale(1.28);
+      background: radial-gradient(circle, rgba(232, 238, 248, 0.35) 0%, rgba(196, 181, 253, 0.18) 42%, rgba(243, 216, 156, 0.08) 68%, transparent 78%);
+      filter: blur(14px);
+      pointer-events: none;
+      transition: transform 0.6s ease, opacity 0.6s ease;
+    }
+
+    .moon-wrap.interactive:hover .moon-halo {
+      transform: scale(1.38);
+    }
+
+    .moon-svg {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0 0 24px rgba(196, 181, 253, 0.42));
+      transition: transform 0.4s ease;
+    }
+
+    .moon-wrap.interactive:hover .moon-svg {
+      transform: scale(1.04);
+    }
+
+    .moon-wrap.interactive:active .moon-svg {
+      transform: scale(0.97);
+    }
+
+    .moon-ripple-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(243, 216, 156, 0.75);
+      pointer-events: none;
+      animation: moonRipple 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .orbit-star-ring {
+      position: absolute;
+      inset: -12px;
+      pointer-events: none;
+      animation: orbitSpin 12s linear infinite;
+    }
+
+    .orbit-star-dot {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+    }
+
+    /* ========================================================================
+       OPENING VEIL
+       ======================================================================== */
+    #opening-veil {
+      position: relative;
+      z-index: 20;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+      text-align: center;
+      transition: opacity 0.8s ease, transform 0.8s ease, filter 0.8s ease;
+    }
+
+    #opening-veil.exiting {
+      opacity: 0;
+      transform: scale(1.08);
+      filter: blur(6px);
+    }
+
+    .tonight-pill {
+      margin: 28px 0 26px;
+      padding: 7px 16px;
+      border-radius: 999px;
+      font-size: 12px;
+      letter-spacing: 0.05em;
+      color: var(--gold);
+    }
+
+    .intro-lines {
+      max-width: 580px;
+      min-height: 112px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      margin-bottom: 34px;
+    }
+
+    .intro-line {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 1s ease, transform 1s ease;
+    }
+
+    .intro-line.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ========================================================================
+       CHAPTER I — MOON MESSAGES & HIDDEN STAR
+       ======================================================================== */
+    .moon-stage {
+      position: relative;
+      margin: 44px 0 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hidden-star-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .hidden-star-wrap {
+        position: absolute;
+        right: -175px;
+        top: 14px;
+        margin-bottom: 0;
+      }
+    }
+
+    .hidden-star-btn {
+      position: relative;
+      background: none;
+      border: none;
+      padding: 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      color: var(--gold);
+      transition: transform 0.4s ease;
+    }
+
+    .hidden-star-btn:hover {
+      transform: scale(1.22) rotate(35deg);
+    }
+
+    .moon-notes-list {
+      width: 100%;
+      max-width: 620px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 22px;
+      text-align: left;
+    }
+
+    .moon-note-card {
+      padding: 18px 22px;
+      border-radius: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+    }
+
+    /* ========================================================================
+       CHAPTER II — 29.5-DAY LUNAR DIAL
+       ======================================================================== */
+    .dial-container {
+      position: relative;
+      width: 310px;
+      height: 310px;
+      margin: 26px auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: none;
+      user-select: none;
+      cursor: grab;
+    }
+
+    .dial-container:active { cursor: grabbing; }
+
+    @media (min-width: 640px) {
+      .dial-container { width: 344px; height: 344px; }
+    }
+
+    .dial-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .dial-telemetry {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 10px;
+      font-size: 13px;
+    }
+
+    .telemetry-pill {
+      padding: 6px 14px;
+      border-radius: 999px;
+    }
+
+    .dial-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+      max-width: 420px;
+      margin-top: 20px;
+    }
+
+    .dial-slider {
+      flex: 1;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .icon-circle-btn {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--silver);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .icon-circle-btn:hover {
+      color: #ffffff;
+      border-color: rgba(243, 216, 156, 0.55);
+    }
+
+    .milestone-box {
+      width: 100%;
+      max-width: 560px;
+      min-height: 122px;
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ========================================================================
+       CHAPTER III — THE MOON'S SECRET DIARY
+       ======================================================================== */
+    .diary-layout {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 32px;
+      margin-top: 34px;
+    }
+
+    @media (min-width: 768px) {
+      .diary-layout {
+        flex-direction: row;
+        gap: 48px;
+      }
+    }
+
+    .diary-book-wrap {
+      width: 100%;
+      max-width: 440px;
+    }
+
+    .diary-closed-btn {
+      width: 100%;
+      padding: 36px 26px;
+      border-radius: 26px;
+      border: 1px solid rgba(243, 216, 156, 0.35);
+      color: #ffffff;
+      cursor: pointer;
+      transition: all 0.4s ease;
+    }
+
+    .diary-closed-btn:hover {
+      border-color: rgba(243, 216, 156, 0.7);
+      box-shadow: 0 0 40px rgba(243, 216, 156, 0.2);
+      transform: translateY(-2px);
+    }
+
+    .diary-open-card {
+      padding: 28px 26px;
+      border-radius: 26px;
+      border: 1px solid rgba(243, 216, 156, 0.35);
+      background: linear-gradient(145deg, rgba(25, 29, 66, 0.94), rgba(16, 20, 48, 0.95));
+      box-shadow: 0 18px 50px rgba(4, 7, 20, 0.65);
+      text-align: left;
+    }
+
+    .diary-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid rgba(226, 232, 240, 0.14);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.22em;
+      color: var(--gold);
+    }
+
+    .diary-body {
+      min-height: 150px;
+      font-family: var(--font-hand);
+      font-size: clamp(1.45rem, 3.5vw, 1.7rem);
+      color: #f1f5f9;
+      line-height: 1.5;
+      white-space: pre-line;
+    }
+
+    .diary-footer {
+      margin-top: 22px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(226, 232, 240, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .diary-dots {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .diary-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      border: none;
+      background: rgba(226, 232, 240, 0.28);
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .diary-dot.active {
+      width: 20px;
+      background: var(--gold);
+    }
+
+    /* ========================================================================
+       CHAPTER IV — CONSTELLATION OF LITTLE MEMORIES
+       ======================================================================== */
+    .constellation-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 26px;
+      overflow: hidden;
+      margin-top: 28px;
+      transition: border-color 0.8s ease, box-shadow 0.8s ease;
+    }
+
+    .constellation-stage.complete {
+      border-color: rgba(243, 216, 156, 0.45);
+      box-shadow: 0 0 55px rgba(196, 181, 253, 0.22);
+    }
+
+    .constellation-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .star-node-btn {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      background: none;
+      border: none;
+      padding: 16px;
+      cursor: pointer;
+    }
+
+    .star-node-core {
+      display: block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(226, 232, 240, 0.78);
+      box-shadow: 0 0 12px rgba(196, 181, 253, 0.75);
+      transition: all 0.4s ease;
+    }
+
+    .star-node-btn:hover .star-node-core {
+      transform: scale(1.3);
+    }
+
+    .star-node-btn.lit .star-node-core {
+      width: 15px;
+      height: 15px;
+      background: var(--gold);
+      box-shadow: 0 0 18px var(--gold), 0 0 32px var(--lavender);
+    }
+
+    .star-node-btn.selected .star-node-core {
+      transform: scale(1.28);
+      outline: 4px solid rgba(196, 181, 253, 0.35);
+    }
+
+    .constellation-status {
+      position: absolute;
+      bottom: 14px;
+      left: 18px;
+      right: 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      color: rgba(226, 232, 240, 0.72);
+    }
+
+    .constellation-card-wrap {
+      width: 100%;
+      max-width: 580px;
+      min-height: 108px;
+      margin-top: 22px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ========================================================================
+       CHAPTER V — TWO ORBITS (REUNION CANVAS)
+       ======================================================================== */
+    .orbits-frame {
+      width: 100%;
+      max-width: 680px;
+      border-radius: 26px;
+      overflow: hidden;
+      margin: 28px 0 26px;
+      border: 1px solid rgba(243, 216, 156, 0.25);
+      touch-action: none;
+    }
+
+    #orbits-canvas {
+      width: 100%;
+      display: block;
+    }
+
+    .hold-reunite-btn {
+      position: relative;
+      overflow: hidden;
+      padding: 16px 32px;
+      border-radius: 999px;
+      border: 1px solid rgba(243, 216, 156, 0.48);
+      color: #ffffff;
+      font-size: 15px;
+      cursor: pointer;
+      touch-action: none;
+      user-select: none;
+      transition: transform 0.2s ease;
+    }
+
+    .hold-reunite-btn:active {
+      transform: scale(0.97);
+    }
+
+    .hold-progress-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 0%;
+      background: linear-gradient(90deg, rgba(196, 181, 253, 0.38), rgba(243, 216, 156, 0.44));
+      transition: width 0.06s linear;
+    }
+
+    .hold-btn-text {
+      position: relative;
+      z-index: 2;
+    }
+
+    /* ========================================================================
+       CHAPTER VI — 3D FLIPPING KEEPSAKE CARDS
+       ======================================================================== */
+    .cards-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(1, 1fr);
+      gap: 20px;
+      margin-top: 34px;
+    }
+
+    @media (min-width: 640px) {
+      .cards-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 960px) {
+      .cards-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .flip-card-btn {
+      background: none;
+      border: none;
+      perspective: 1000px;
+      height: 228px;
+      width: 100%;
+      cursor: pointer;
+      text-align: center;
+      padding: 0;
+    }
+
+    .flip-card-inner {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .flip-card-btn.flipped .flip-card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 20px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .flip-front {
+      transition: border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .flip-card-btn:hover .flip-front {
+      border-color: rgba(243, 216, 156, 0.48);
+      box-shadow: 0 0 30px rgba(196, 181, 253, 0.22);
+    }
+
+    .flip-back {
+      transform: rotateY(180deg);
+      border: 1px solid rgba(243, 216, 156, 0.38);
+      background: linear-gradient(145deg, rgba(27, 32, 72, 0.95), rgba(17, 21, 53, 0.96));
+      box-shadow: 0 0 32px rgba(196, 181, 253, 0.18);
+    }
+
+    /* ========================================================================
+       CHAPTER VII — PROMISE & CHAPTER VIII — MESSAGE TO THE MOON
+       ======================================================================== */
+    .promise-card {
+      width: 100%;
+      max-width: 680px;
+      padding: 40px 28px;
+      border-radius: 28px;
+      margin-top: 26px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    @media (min-width: 640px) {
+      .promise-card { padding: 50px 44px; }
+    }
+
+    .note-form-wrap {
+      width: 100%;
+      max-width: 520px;
+      min-height: 240px;
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .note-form {
+      width: 100%;
+      padding: 28px;
+      border-radius: 26px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .note-textarea {
+      width: 100%;
+      min-height: 112px;
+      border-radius: 18px;
+      background: rgba(7, 11, 30, 0.72);
+      border: 1px solid rgba(196, 181, 253, 0.24);
+      padding: 14px 16px;
+      color: #ffffff;
+      font-size: 15px;
+      resize: none;
+      outline: none;
+      transition: border-color 0.25s ease;
+    }
+
+    .note-textarea:focus {
+      border-color: rgba(243, 216, 156, 0.6);
+    }
+
+    .envelope-flight-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .envelope-icon-card {
+      padding: 16px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, rgba(232, 238, 248, 0.96), rgba(224, 214, 255, 0.92));
+      box-shadow: 0 0 40px rgba(243, 216, 156, 0.85);
+      transition: transform 0.5s ease;
+    }
+
+    .envelope-icon-card.flying {
+      animation: envelopeFly 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* ========================================================================
+       FINALE, SECRET LETTER & MOONLIGHT POSTCARD
+       ======================================================================== */
+    .final-lines-wrap {
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 34px;
+    }
+
+    .final-reveal-item {
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 0.95s ease, transform 0.95s ease;
+    }
+
+    .final-reveal-item.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .wax-seal-btn {
+      width: 100%;
+      max-width: 440px;
+      margin-top: 46px;
+      padding: 28px 24px;
+      border-radius: 26px;
+      border: 1px solid rgba(243, 216, 156, 0.45);
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      cursor: pointer;
+      transition: all 0.4s ease;
+    }
+
+    .wax-seal-btn:hover {
+      border-color: rgba(243, 216, 156, 0.82);
+      box-shadow: 0 0 45px rgba(243, 216, 156, 0.28);
+      transform: translateY(-3px);
+    }
+
+    .wax-seal-circle {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, rgba(243, 216, 156, 0.3), rgba(196, 181, 253, 0.25));
+      border: 1px solid rgba(243, 216, 156, 0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--gold);
+    }
+
+    .postcard-section {
+      width: 100%;
+      max-width: 560px;
+      margin-top: 68px;
+      padding-top: 52px;
+      border-top: 1px solid rgba(226, 232, 240, 0.14);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .postcard-preview-frame {
+      width: 100%;
+      max-width: 330px;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(243, 216, 156, 0.32);
+      box-shadow: 0 20px 60px rgba(3, 6, 20, 0.75);
+      margin: 24px 0 22px;
+    }
+
+    #postcard-canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--silver);
+      margin-bottom: 20px;
+      cursor: pointer;
+    }
+
+    .checkbox-label input {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    /* ========================================================================
+       WANDERING GOLDEN STAR & MODALS
+       ======================================================================== */
+    #golden-star-wrap {
+      position: fixed;
+      z-index: 50;
+      transition: top 0.8s ease, left 0.8s ease;
+    }
+
+    .golden-cloud-puff {
+      position: absolute;
+      left: -18px;
+      top: 16px;
+      width: 64px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(226, 232, 240, 0.16);
+      filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .golden-star-btn {
+      position: relative;
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      background: none;
+      border: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: var(--gold);
+      transition: transform 0.45s ease;
+    }
+
+    .golden-star-btn.caught {
+      transform: scale(1.5) rotate(180deg);
+    }
+
+    #golden-secret-toast {
+      position: fixed;
+      bottom: 22px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 65;
+      width: 92%;
+      max-width: 440px;
+      padding: 18px 20px;
+      border-radius: 18px;
+      border: 1px solid rgba(243, 216, 156, 0.48);
+      box-shadow: 0 0 45px rgba(243, 216, 156, 0.25);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      text-align: left;
+    }
+
+    .letter-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(4, 7, 20, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      overflow-y: auto;
+    }
+
+    .letter-modal-card {
+      position: relative;
+      width: 100%;
+      max-width: 660px;
+      max-height: 90vh;
+      overflow-y: auto;
+      border-radius: 26px;
+      border: 1px solid rgba(243, 216, 156, 0.38);
+      background: linear-gradient(180deg, #171c3e 0%, #121633 55%, #0d1129 100%);
+      padding: 36px 28px;
+      box-shadow: 0 0 70px rgba(243, 216, 156, 0.18);
+      text-align: left;
+    }
+
+    @media (min-width: 640px) {
+      .letter-modal-card { padding: 48px 50px; }
+    }
+
+    .modal-close-btn {
+      position: sticky;
+      top: 0;
+      float: right;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--silver);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .modal-close-btn:hover {
+      background: rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+  </style>
+</head>
+<body>
+  <!-- Persistent Animated Midnight Sky Canvas -->
+  <canvas id="night-sky-canvas" aria-hidden="true"></canvas>
+
+  <!-- Optional Ambient Sound Toggle (OFF by default) -->
+  <button id="sound-toggle-btn" class="sound-toggle moon-glass" aria-pressed="false" aria-label="Enable celestial sound">
+    <svg id="sound-icon-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <line x1="23" y1="9" x2="17" y2="15"></line>
+      <line x1="17" y1="9" x2="23" y2="15"></line>
+    </svg>
+    <svg id="sound-icon-on" class="hidden" viewBox="0 0 24 24" fill="none" stroke="#f3d89c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <span id="sound-label">Sound: Off</span>
+  </button>
+
+  <!-- Wandering Golden Star Easter Egg -->
+  <div id="golden-star-wrap" class="hidden animate-float">
+    <div class="golden-cloud-puff" aria-hidden="true"></div>
+    <button id="golden-star-btn" class="golden-star-btn animate-wiggle" aria-label="Catch the wandering golden star for a secret message">
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor" style="filter: drop-shadow(0 0 12px rgba(243,216,156,0.95));">
+        <path d="M12 2L14.5 9.2L22 12L14.5 14.8L12 22L9.5 14.8L2 12L9.5 9.2L12 2Z" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Golden Star Secret Toast -->
+  <div id="golden-secret-toast" class="moon-glass hidden" role="dialog" aria-live="polite" aria-label="Golden star secret message">
+    <div>
+      <p id="golden-secret-count" style="font-size:11px; text-transform:uppercase; letter-spacing:0.2em; color:#f3d89c; margin-bottom:6px;"></p>
+      <p id="golden-secret-text" class="font-serif" style="font-style:italic; font-size:19px; color:#ffffff; line-height:1.35;"></p>
+    </div>
+    <button id="golden-secret-close" aria-label="Close secret message" style="background:none; border:none; color:#cbd5e1; cursor:pointer; padding:4px;">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+    </button>
+  </div>
+
+  <!-- ======================================================================
+       OPENING VEIL — A LITTLE UNIVERSE
+       ====================================================================== -->
+  <main id="opening-veil">
+    <div id="veil-moon-slot" class="animate-float"></div>
+    <div id="tonight-moon-pill" class="tonight-pill moon-glass"></div>
+
+    <div class="intro-lines">
+      <p id="intro-line-1" class="intro-line font-serif" style="font-size: clamp(1.6rem, 4.5vw, 2.5rem); color: #f1f5f9;">
+        Somewhere between a million stars...
+      </p>
+      <p id="intro-line-2" class="intro-line font-serif" style="font-style:italic; font-size: clamp(1.35rem, 3.8vw, 2rem); color: #c4b5fd;">
+        ...the universe decided our story wasn't finished yet.
+      </p>
+    </div>
+
+    <div id="intro-btn-wrap" class="intro-line">
+      <button id="enter-universe-btn" class="btn-celestial">
+        Enter our little universe ✨
+      </button>
+    </div>
+  </main>
+
+  <!-- ======================================================================
+       MAIN STORYBOOK EXPERIENCE
+       ====================================================================== -->
+  <div id="main-storybook" class="hidden">
+    <!-- Floating Chapter Progress Navigation -->
+    <nav id="chapter-nav-desktop" class="chapter-nav-desktop" aria-label="Story chapters"></nav>
+    <nav id="chapter-nav-mobile" class="chapter-nav-mobile moon-glass" aria-label="Story chapters"></nav>
+
+    <!-- CHAPTER I: THE MONTH THE MOON KNEW EVERYTHING -->
+    <section id="chapter-1" class="story-section" data-tone="early">
+      <p class="chapter-kicker">Chapter I</p>
+      <h1 class="chapter-title">Do you remember our little moon?</h1>
+      <div class="chapter-lead" style="display:flex; flex-direction:column; gap:14px;">
+        <p>There was a whole month when we couldn't talk. But every night, there was still something we shared.</p>
+        <p class="font-serif" style="font-style:italic; font-size: clamp(1.6rem, 4vw, 2.1rem); color: #f3d89c;">The same moon.</p>
+        <p>I'd look up at it and ask it to take care of you. Sometimes I'd even give it little messages, hoping somehow they'd reach you.</p>
+        <p style="color: rgba(226,232,240,0.9);">I wonder how many of those messages actually made it to you.</p>
+      </div>
+
+      <div class="moon-stage">
+        <div class="hidden-star-wrap">
+          <button id="hidden-star-btn" class="hidden-star-btn" aria-label="Reveal hidden star message">
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor" style="filter: drop-shadow(0 0 12px rgba(243,216,156,0.9));">
+              <path d="M12 2L14.4 9.6L22 12L14.4 14.4L12 22L9.6 14.4L2 12L9.6 9.6L12 2Z" />
+            </svg>
+          </button>
+          <span style="font-size:11px; font-style:italic; color:rgba(243,216,156,0.78);">a quiet star is shining nearby...</span>
+        </div>
+
+        <div id="chapter1-moon-slot" class="animate-float"></div>
+
+        <p id="moon-tap-hint" class="animate-pulse-soft" style="margin-top:22px; font-size:13px; color:#c4b5fd;">
+          Tap the moon to receive its messages
+        </p>
+        <span id="moon-tap-counter" style="margin-top:6px; font-size:11px; text-transform:uppercase; letter-spacing:0.22em; color:rgba(226,232,240,0.6);">
+          0 of 5 moonlit notes
+        </span>
+      </div>
+
+      <div id="hidden-star-card" class="hidden moon-glass animate-emerge" style="width:100%; max-width:580px; margin:14px 0; padding:22px 24px; border-radius:20px; border-color:rgba(243,216,156,0.4);">
+        <p style="font-size:11px; text-transform:uppercase; letter-spacing:0.24em; color:#f3d89c; margin-bottom:8px;">✦ Hidden Starlight Note ✦</p>
+        <p class="font-serif" style="font-style:italic; font-size:21px; color:#ffffff;">
+          "Even on the quietest nights, you were never really far away."
+        </p>
+      </div>
+
+      <div id="moon-notes-list" class="moon-notes-list"></div>
+
+      <div class="animate-bounce-soft" style="margin-top:46px; opacity:0.55;" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
+      </div>
+    </section>
+
+    <!-- CHAPTER II: THE 29.5-DAY MOON DIAL -->
+    <section id="chapter-2" class="story-section" data-tone="early">
+      <p class="chapter-kicker">Chapter II</p>
+      <h2 class="chapter-title">One Lunar Cycle Apart</h2>
+      <p class="chapter-lead">
+        A complete lunar cycle lasts 29.5 days—almost the exact length of our quiet month. Drag the silver ring around the moon to trace a symbolic reconstruction of those nights.
+      </p>
+
+      <div id="lunar-dial" class="dial-container" aria-label="Interactive 29.5-day lunar cycle dial">
+        <svg id="dial-svg" class="dial-svg" viewBox="0 0 320 320">
+          <circle cx="160" cy="160" r="132" fill="none" stroke="rgba(196,181,253,0.24)" stroke-width="1.5" stroke-dasharray="4 6"></circle>
+          <g id="dial-milestones-group"></g>
+          <g id="dial-handle" transform="translate(160, 28)">
+            <circle r="15" fill="rgba(243,216,156,0.22)"></circle>
+            <circle r="8" fill="#f3d89c" stroke="#ffffff" stroke-width="2" style="filter: drop-shadow(0 0 10px rgba(243,216,156,0.9));"></circle>
+          </g>
+        </svg>
+        <div id="dial-moon-slot" style="pointer-events:none;"></div>
+      </div>
+
+      <div class="dial-telemetry">
+        <span id="dial-day-pill" class="telemetry-pill moon-glass" style="color:#f3d89c;">Symbolic Night 3 / 29.5</span>
+        <span id="dial-phase-pill" class="telemetry-pill moon-glass">Waxing Crescent</span>
+        <span id="dial-lit-pill" class="telemetry-pill moon-glass" style="color:var(--text-muted);">10% lit</span>
+      </div>
+
+      <div class="dial-controls">
+        <button id="dial-prev-btn" class="icon-circle-btn moon-glass" aria-label="Previous lunar milestone">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"></polyline></svg>
+        </button>
+        <input id="dial-slider" class="dial-slider" type="range" min="0" max="29.5" step="0.5" value="3" aria-label="Scrub through the 29.5-day lunar cycle" />
+        <button id="dial-next-btn" class="icon-circle-btn moon-glass" aria-label="Next lunar milestone">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+      </div>
+
+      <div id="dial-milestone-box" class="milestone-box"></div>
+      <p id="dial-visited-text" style="margin-top:10px; font-size:12px; color:rgba(226,232,240,0.62);">1 / 6 moonlit nights visited</p>
+    </section>
+
+    <!-- CHAPTER III: THE MOON'S SECRET DIARY -->
+    <section id="chapter-3" class="story-section" data-tone="middle">
+      <p class="chapter-kicker">Chapter III</p>
+      <h2 class="chapter-title">The Moon's Secret Diary</h2>
+      <p class="chapter-lead">
+        A tiny fictional peek into what our celestial messenger was writing down the whole time.
+      </p>
+
+      <div class="diary-layout">
+        <div style="display:flex; flex-direction:column; align-items:center; gap:8px;">
+          <div id="cute-moon-slot" class="animate-float" style="width:164px; height:164px;"></div>
+          <span id="cute-moon-mood" style="font-size:11px; text-transform:uppercase; letter-spacing:0.18em; color:rgba(243,216,156,0.88);">
+            Keeping secrets...
+          </span>
+        </div>
+
+        <div class="diary-book-wrap">
+          <button id="diary-closed-btn" class="diary-closed-btn moon-glass">
+            <div style="width:62px; height:62px; margin:0 auto 18px; border-radius:16px; background:linear-gradient(135deg, rgba(243,216,156,0.25), rgba(196,181,253,0.2)); border:1px solid rgba(243,216,156,0.45); display:flex; align-items:center; justify-content:center; color:#f3d89c;">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path>
+                <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path>
+              </svg>
+            </div>
+            <p class="font-serif" style="font-size:26px; margin-bottom:8px;">Moon's Little Notebook</p>
+            <p style="font-size:11px; text-transform:uppercase; letter-spacing:0.22em; color:#f3d89c;">
+              Tap to unfasten the gold clasp ✨
+            </p>
+          </button>
+
+          <div id="diary-open-card" class="diary-open-card hidden">
+            <div class="diary-header">
+              <span id="diary-entry-num">Entry 1 of 5</span>
+              <span style="color:rgba(226,232,240,0.6);">✦ Lunar Log</span>
+            </div>
+            <div id="diary-body" class="diary-body"></div>
+            <div class="diary-footer">
+              <button id="diary-prev-btn" class="btn-subtle">← Previous</button>
+              <div id="diary-dots" class="diary-dots"></div>
+              <button id="diary-next-btn" class="btn-subtle">Next →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CHAPTER IV: CONSTELLATION OF LITTLE MEMORIES -->
+    <section id="chapter-4" class="story-section" data-tone="middle">
+      <p class="chapter-kicker">Chapter IV</p>
+      <h2 class="chapter-title">Constellation of Little Memories</h2>
+      <p class="chapter-lead">Tap the stars to connect the memories</p>
+
+      <div id="constellation-stage" class="constellation-stage moon-glass">
+        <svg id="constellation-svg" class="constellation-svg" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+        <div id="constellation-stars-layer"></div>
+        <div class="constellation-status">
+          <span id="constellation-count">0 / 6 stars connected</span>
+          <span id="constellation-complete-msg" class="font-serif hidden" style="font-style:italic; color:#f3d89c; font-size:15px;">
+            Every star found its place.
+          </span>
+        </div>
+      </div>
+
+      <div id="constellation-card-wrap" class="constellation-card-wrap">
+        <p style="font-size:14px; font-style:italic; color:rgba(226,232,240,0.58);">
+          Choose any star above to illuminate a memory...
+        </p>
+      </div>
+    </section>
+
+    <!-- CHAPTER V: TWO ORBITS — THE UNIVERSE'S LITTLE PLOT TWIST -->
+    <section id="chapter-5" class="story-section" data-tone="climax">
+      <p class="chapter-kicker gold">Chapter V</p>
+      <h2 class="chapter-title">Perhaps the universe had other plans.</h2>
+      <div class="chapter-lead" style="display:flex; flex-direction:column; gap:8px;">
+        <p>After all those quiet nights, those unspoken messages and all that time...</p>
+        <p class="font-serif" style="font-style:italic; font-size:22px; color:#c4b5fd;">
+          Some things have a funny way of finding their way back...
+        </p>
+      </div>
+
+      <div id="orbits-frame" class="orbits-frame moon-glass">
+        <canvas id="orbits-canvas" aria-hidden="true"></canvas>
+      </div>
+
+      <div id="orbits-hold-wrap" style="display:flex; flex-direction:column; align-items:center; gap:10px;">
+        <button id="hold-reunite-btn" class="hold-reunite-btn moon-glass">
+          <span id="hold-progress-fill" class="hold-progress-fill"></span>
+          <span id="hold-btn-text" class="hold-btn-text">Press and hold to pull our orbits back together ✨</span>
+        </button>
+        <span style="font-size:12px; color:rgba(226,232,240,0.6);">Hold with mouse, finger, or Spacebar</span>
+      </div>
+
+      <div id="orbits-reunited-msg" class="hidden animate-emerge" style="max-width:600px; display:flex; flex-direction:column; align-items:center; gap:14px;">
+        <p class="font-serif" style="font-style:italic; font-size:26px; color:#c4b5fd;">...we found each other again.</p>
+        <p class="font-serif" style="font-size: clamp(1.45rem, 3.6vw, 1.9rem); color:#f1f5f9;">
+          Different paths. Different nights. Somehow, the universe brought us back into the same orbit.
+        </p>
+        <p class="font-serif" style="font-style:italic; font-size: clamp(1.85rem, 4.2vw, 2.35rem); color:#f3d89c; text-shadow: 0 0 24px rgba(243,216,156,0.45);">
+          And I couldn't be happier.
+        </p>
+        <button id="replay-orbits-btn" class="btn-subtle" style="margin-top:8px;">↻ Replay orbits</button>
+      </div>
+    </section>
+
+    <!-- CHAPTER VI: THINGS I NEVER WANT YOU TO FORGET -->
+    <section id="chapter-6" class="story-section" data-tone="climax">
+      <p class="chapter-kicker gold">Chapter VI</p>
+      <h2 class="chapter-title">Things I Never Want You to Forget</h2>
+      <p id="cards-counter-text" class="chapter-lead">Tap each card to turn it over (0 / 6 opened)</p>
+      <div id="keepsake-cards-grid" class="cards-grid"></div>
+    </section>
+
+    <!-- CHAPTER VII: ONE LITTLE PROMISE -->
+    <section id="chapter-7" class="story-section" data-tone="finale">
+      <div id="promise-moon-slot" style="margin-bottom:26px; opacity:0.92;"></div>
+      <p class="chapter-kicker">Chapter VII</p>
+      <h2 class="chapter-title">One little promise.</h2>
+      <div class="promise-card moon-glass">
+        <p>I can't promise that every day will be perfect, or that life will always go according to plan.</p>
+        <p>But I can promise that I'll always appreciate having you around.</p>
+        <p class="font-serif" style="font-style:italic; font-size: clamp(1.5rem, 3.8vw, 1.95rem); color:#f3d89c;">
+          I'll always be glad that our paths crossed again.
+        </p>
+        <p>And whenever you need someone to listen, laugh with, or simply talk about absolutely nothing with, I hope you know I'm here.</p>
+      </div>
+    </section>
+
+    <!-- CHAPTER VIII: THE FINAL SURPRISE — A MESSAGE TO THE MOON -->
+    <section id="chapter-8" class="story-section" data-tone="finale">
+      <div id="send-moon-slot" style="margin-bottom:28px;"></div>
+      <p class="chapter-kicker">Chapter VIII</p>
+      <h2 class="chapter-title">Before you leave, one last thing...</h2>
+      <div class="chapter-lead" style="display:flex; flex-direction:column; gap:6px;">
+        <p>Remember how I used to send messages to the moon for you?</p>
+        <p style="color:#c4b5fd;">Well, this time, I want you to send one back.</p>
+      </div>
+
+      <div class="note-form-wrap">
+        <form id="moon-note-form" class="note-form moon-glass">
+          <textarea id="moon-note-input" class="note-textarea" placeholder="Write a little note for the moon..."></textarea>
+          <button id="send-moon-btn" type="submit" class="btn-celestial" disabled>Send it to the moon 🌙</button>
+        </form>
+
+        <div id="envelope-flight-box" class="envelope-flight-box hidden">
+          <div id="envelope-icon-card" class="envelope-icon-card">
+            <svg viewBox="0 0 80 54" width="80" height="54" style="color:#1e1b4b;">
+              <rect x="2" y="2" width="76" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="2" opacity="0.3"></rect>
+              <path d="M4 6 L40 31 L76 6" fill="none" stroke="currentColor" stroke-width="2" opacity="0.45"></path>
+              <circle cx="40" cy="30" r="6" fill="#c4b5fd"></circle>
+              <circle cx="42" cy="29" r="5" fill="#f4f1ff"></circle>
+            </svg>
+          </div>
+          <p id="delivery-status-text" style="font-size:13px; font-style:italic; color:#f3d89c;">
+            Folding carefully into a paper envelope...
+          </p>
+        </div>
+
+        <div id="note-delivered-box" class="hidden moon-glass animate-emerge" style="width:100%; padding:30px 26px; border-radius:26px; border-color:rgba(243,216,156,0.38); display:flex; flex-direction:column; align-items:center; gap:14px;">
+          <p class="font-serif" style="font-style:italic; font-size: clamp(1.5rem, 3.8vw, 1.9rem); color:#f3d89c;">
+            Message delivered. The moon promises to keep it safe. ✨
+          </p>
+          <p style="font-size:12px; color:rgba(226,232,240,0.75);">
+            A tiny star is now orbiting the moon with your note—and you can even include it on your Moonlight Postcard below.
+          </p>
+          <button id="send-another-btn" class="btn-subtle">Send another note to the moon</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINALE: FINAL SCREEN, SECRET FINAL LETTER & MOONLIGHT POSTCARD -->
+    <section id="chapter-finale" class="story-section" data-tone="finale" style="padding-bottom:120px;">
+      <div id="finale-moon-slot" class="animate-float"></div>
+
+      <div id="final-lines-wrap" class="final-lines-wrap"></div>
+
+      <div id="final-closing-wrap" class="final-reveal-item" style="margin-top:44px; display:flex; flex-direction:column; gap:14px;">
+        <p class="font-serif" style="font-style:italic; font-size: clamp(1.55rem, 4vw, 2.05rem); color:#f3d89c; text-shadow: 0 0 20px rgba(243,216,156,0.35);">
+          Somewhere under the same moon, always wishing you well. 🌙
+        </p>
+        <p class="font-hand" style="font-size:30px; color:#c4b5fd;">
+          — Someone who's genuinely lucky to have you.
+        </p>
+      </div>
+
+      <!-- Secret Final Letter Trigger -->
+      <button id="open-secret-letter-btn" class="wax-seal-btn moon-glass final-reveal-item">
+        <div class="wax-seal-circle">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path>
+            <polyline points="22,6 12,13 2,6"></polyline>
+          </svg>
+        </div>
+        <p class="font-serif" style="font-style:italic; font-size:24px;">
+          One last message. This one's directly from me.
+        </p>
+        <span style="font-size:11px; text-transform:uppercase; letter-spacing:0.24em; color:#f3d89c;">
+          Break the wax seal ✨
+        </span>
+      </button>
+
+      <!-- Moonlight Postcard Generator (17 December 2026) -->
+      <div class="postcard-section">
+        <p class="chapter-kicker gold">Your Celestial Keepsake</p>
+        <h3 class="font-serif" style="font-size: clamp(1.9rem, 4.5vw, 2.4rem); font-weight:400; color:#ffffff; margin-bottom:10px;">
+          The Moonlight Postcard
+        </h3>
+        <p class="chapter-lead" style="font-size:14px;">
+          Commemorating the day we met again — 17 December 2026 — with that night's lunar phase.
+        </p>
+
+        <div class="postcard-preview-frame">
+          <canvas id="postcard-canvas"></canvas>
+        </div>
+
+        <label id="include-note-label" class="checkbox-label hidden">
+          <input id="include-note-checkbox" type="checkbox" checked />
+          <span>Include my message to the moon on the postcard</span>
+        </label>
+
+        <button id="download-postcard-btn" class="btn-celestial">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#f3d89c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+            <polyline points="7 10 12 15 17 10"></polyline>
+            <line x1="12" y1="15" x2="12" y2="3"></line>
+          </svg>
+          <span>Save our little piece of the universe ✨</span>
+        </button>
+        <p id="download-status-msg" style="margin-top:12px; font-size:12px; color:#f3d89c; min-height:18px;"></p>
+      </div>
+
+      <!-- Replay Experience -->
+      <div style="margin-top:54px;">
+        <button id="replay-all-btn" class="btn-subtle" style="padding:13px 26px; font-size:14px;">
+          ↻ Replay our little universe ✨
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <!-- Secret Final Letter Modal -->
+  <div id="secret-letter-modal" class="letter-modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="A personal letter from me">
+    <div id="secret-letter-card" class="letter-modal-card animate-emerge">
+      <button id="close-letter-btn" class="modal-close-btn" aria-label="Close letter">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
+
+      <p style="font-size:11px; text-transform:uppercase; letter-spacing:0.28em; color:#f3d89c; margin-bottom:24px;">
+        ✦ Directly From Me ✦
+      </p>
+
+      <div id="secret-letter-paragraphs" class="font-serif" style="display:flex; flex-direction:column; gap:18px; font-size: clamp(1.22rem, 3vw, 1.48rem); color:rgba(241,245,249,0.95); line-height:1.6;"></div>
+
+      <p class="font-hand" style="margin-top:28px; font-size:30px; color:#c4b5fd;">
+        — Someone who's really, really lucky to have you.
+      </p>
+
+      <div style="margin-top:34px; padding-top:22px; border-top:1px solid rgba(226,232,240,0.16); text-align:center;">
+        <p class="font-serif" style="font-style:italic; font-size:21px; color:#f3d89c;">
+          Somewhere beneath the same moon. Always.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ======================================================================
+         ASTRONOMICAL LUNAR PHASE MATH (CLIENT-SIDE, NO EXTERNAL API)
+         ====================================================================== */
+      const SYNODIC_MONTH = 29.53058867;
+      const KNOWN_NEW_MOON_UTC = Date.UTC(2000, 0, 6, 18, 14, 0);
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function getPhaseNameFromFraction(f) {
+        const norm = ((f % 1) + 1) % 1;
+        if (norm < 0.03 || norm >= 0.97) return 'New Moon';
+        if (norm < 0.22) return 'Waxing Crescent';
+        if (norm < 0.28) return 'First Quarter';
+        if (norm < 0.47) return 'Waxing Gibbous';
+        if (norm < 0.53) return 'Full Moon';
+        if (norm < 0.72) return 'Waning Gibbous';
+        if (norm < 0.78) return 'Last Quarter';
+        return 'Waning Crescent';
+      }
+
+      function getLunarPhaseInfo(date) {
+        const diffDays = (date.getTime() - KNOWN_NEW_MOON_UTC) / (1000 * 60 * 60 * 24);
+        const ageDays = ((diffDays % SYNODIC_MONTH) + SYNODIC_MONTH) % SYNODIC_MONTH;
+        const phaseFraction = ageDays / SYNODIC_MONTH;
+        const illumination = Math.round(((1 - Math.cos(phaseFraction * Math.PI * 2)) / 2) * 100);
+        return { ageDays, phaseFraction, illumination, phaseName: getPhaseNameFromFraction(phaseFraction) };
+      }
+
+      const tonightMoon = getLunarPhaseInfo(new Date());
+      const reunionMoon = getLunarPhaseInfo(new Date(2026, 11, 17)); // 17 December 2026
+
+      /* ======================================================================
+         STORY CONTENT DATA
+         ====================================================================== */
+      const CHAPTERS = [
+        { id: 'chapter-1', title: 'The Moon' },
+        { id: 'chapter-2', title: 'Lunar Cycle' },
+        { id: 'chapter-3', title: 'Moon Diary' },
+        { id: 'chapter-4', title: 'Constellation' },
+        { id: 'chapter-5', title: 'Two Orbits' },
+        { id: 'chapter-6', title: 'Keepsakes' },
+        { id: 'chapter-7', title: 'A Promise' },
+        { id: 'chapter-8', title: 'Note to Moon' },
+        { id: 'chapter-finale', title: 'Always' }
+      ];
+
+      const MOON_MESSAGES = [
+        'Hey moon, please tell her to take care of herself.',
+        'Tell her I hope she smiled today.',
+        'If she looks at you tonight, remind her that someone is wishing her well.',
+        'Please keep an eye on her for me.',
+        'And tell her that I miss our conversations.'
+      ];
+
+      const LUNAR_MILESTONES = [
+        { day: 3, phase: 'Waxing Crescent', message: 'Another night. Another little message entrusted to the moon.' },
+        { day: 8, phase: 'First Quarter', message: 'Almost sent you something funny today. The moon had to hear about it instead.' },
+        { day: 14, phase: 'Full Moon', message: 'Tonight, I asked the moon to make sure you were doing okay.' },
+        { day: 19, phase: 'Waning Gibbous', message: 'Somewhere beneath this same sky, I hope you were smiling.' },
+        { day: 25, phase: 'Waning Crescent', message: 'Just a few more nights of the moon listening to my nonsense.' },
+        { day: 29, phase: 'New Moon', message: "Little did I know that we'd find our way back to each other." }
+      ];
+
+      const DIARY_ENTRIES = [
+        { entry: 1, mood: 'curious', moodLabel: 'Curious Moon', text: "Dear Diary,\nSomeone visited me again tonight with another message for a certain someone. I think I've become a full-time messenger." },
+        { entry: 2, mood: 'proud', moodLabel: 'Proud Guardian', text: "Dear Diary,\nAnother request to look after her. Honestly, I think I'm doing a pretty good job." },
+        { entry: 3, mood: 'amused', moodLabel: 'Amused Listener', text: "Dear Diary,\nI received another message today. Apparently, someone has a lot of things to say but keeps asking me to deliver them." },
+        { entry: 4, mood: 'relieved', moodLabel: 'Relieved & Happy', text: "Dear Diary,\nSomething wonderful happened. They're talking again. I think I'll finally get some peaceful nights." },
+        { entry: 5, mood: 'warm', moodLabel: 'Smiling Softly', text: "Dear Diary,\nI hope they keep making each other smile. That's all I ever wanted from my little corner of the universe." }
+      ];
+
+      const GOLDEN_STAR_SECRETS = [
+        'Secret unlocked: Someone was ridiculously happy when you two started talking again.',
+        "Official announcement: Your existence makes someone's universe considerably brighter.",
+        "Breaking news: The moon has officially retired from delivering messages. You're back now.",
+        "Just a reminder: You're a pretty wonderful human being.",
+        'Fun fact: The universe tried to separate two orbits and immediately regretted it.',
+        'Tiny confession: Looking at the moon still makes someone smile because of you.'
+      ];
+
+      const CONSTELLATION_STARS = [
+        { id: 0, x: 13, y: 66, label: 'I', message: 'Some conversations make you forget what time it is.' },
+        { id: 1, x: 28, y: 34, label: 'II', message: 'Some people make even the most ordinary days memorable.' },
+        { id: 2, x: 45, y: 56, label: 'III', message: "It's funny how one notification can change an entire mood." },
+        { id: 3, x: 60, y: 26, label: 'IV', message: 'I genuinely missed our random conversations.' },
+        { id: 4, x: 74, y: 62, label: 'V', message: "Some connections don't need constant explanations." },
+        { id: 5, x: 88, y: 36, label: 'VI', message: 'And some people are just irreplaceable in their own little way.' }
+      ];
+
+      const KEEPSAKE_CARDS = [
+        { front: 'A little reminder.', back: "I'm genuinely so happy that we found our way back to talking again." },
+        { front: 'A tiny thank you.', back: 'You have no idea how lucky I feel to have you in my life.' },
+        { front: 'A random fact.', back: 'Never underestimate how much happiness your presence can bring.' },
+        { front: 'A promise.', back: 'I hope life is always gentle with you, even on the days when it gets difficult.' },
+        { front: 'A wish.', back: "I don't need every day to be extraordinary. Some random conversations with you are enough to make them special." },
+        { front: 'Something I want you to know.', back: 'No matter how chaotic life gets, I hope you never forget how wonderful a person you are.' }
+      ];
+
+      const FINAL_LINES = [
+        'Out of all the coincidences in this enormous universe...',
+        "I'm really, really glad one of them was meeting you.",
+        'And even happier that we found our way back.',
+        "Here's to more conversations, more laughter, more random thoughts and more memories.",
+        'I hope the universe is always kind to you.',
+        'And thank you for being you.'
+      ];
+
+      const SECRET_LETTER_PARAGRAPHS = [
+        'Hey,',
+        "I don't think you realise how genuinely happy I am that we're talking again.",
+        "It's strange, isn't it? Out of this enormous universe, out of all the people and all the possibilities, somehow our paths crossed again.",
+        "For an entire month, the moon became my little messenger. I'd look up at it and ask it to take care of you. Sometimes I'd even send it little messages, hoping they'd somehow reach you.",
+        "And now, I don't have to send those messages through the moon anymore.",
+        'I can just tell you.',
+        "I'm really lucky to have you in my life. I missed our conversations, our random thoughts and all those little moments that somehow made ordinary days better.",
+        "I don't know what the universe has planned, but I'm genuinely grateful that it brought us here again.",
+        'Please keep smiling, keep being yourself and never forget how wonderful you are.',
+        "And if you ever look at the moon, remember that somewhere beneath that same sky, there's someone who's really glad they met you.",
+        'Thank you for finding your way back into my little universe.'
+      ];
+
+      /* ======================================================================
+         WEB AUDIO API SOUND ENGINE (OFF BY DEFAULT)
+         ====================================================================== */
+      const audioEngine = {
+        enabled: false,
+        ctx: null,
+        padGain: null,
+        padNodes: [],
+        init() {
+          try {
+            if (!this.ctx) {
+              const Ctx = window.AudioContext || window.webkitAudioContext;
+              if (!Ctx) return null;
+              this.ctx = new Ctx();
+            }
+            if (this.ctx.state === 'suspended') this.ctx.resume();
+            return this.ctx;
+          } catch (e) {
+            return null;
+          }
+        },
+        startPad() {
+          const ctx = this.init();
+          if (!ctx) return;
+          this.stopPadImmediate();
+          const master = ctx.createGain();
+          master.gain.setValueAtTime(0.0001, ctx.currentTime);
+          master.gain.exponentialRampToValueAtTime(0.04, ctx.currentTime + 2.2);
+          const filter = ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(520, ctx.currentTime);
+          filter.connect(master);
+          master.connect(ctx.destination);
+          this.padGain = master;
+
+          const freqs = [146.83, 220.0, 261.63, 329.63, 392.0];
+          freqs.forEach((f, idx) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = idx % 2 === 0 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(f, ctx.currentTime);
+            osc.detune.setValueAtTime((idx - 2) * 4, ctx.currentTime);
+            g.gain.setValueAtTime(0.18 / freqs.length, ctx.currentTime);
+            osc.connect(g);
+            g.connect(filter);
+            osc.start();
+            this.padNodes.push(osc);
+          });
+        },
+        stopPadImmediate() {
+          this.padNodes.forEach((n) => { try { n.stop(); } catch (e) {} });
+          this.padNodes = [];
+        },
+        stopPad() {
+          if (this.ctx && this.padGain) {
+            try {
+              this.padGain.gain.cancelScheduledValues(this.ctx.currentTime);
+              this.padGain.gain.setValueAtTime(Math.max(this.padGain.gain.value, 0.0001), this.ctx.currentTime);
+              this.padGain.gain.exponentialRampToValueAtTime(0.0001, this.ctx.currentTime + 0.6);
+            } catch (e) {}
+          }
+          setTimeout(() => this.stopPadImmediate(), 650);
+        },
+        playChime(type) {
+          if (!this.enabled) return;
+          const ctx = this.init();
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          const palettes = {
+            moon: [523.25, 659.25, 783.99],
+            star: [659.25, 987.77],
+            secret: [587.33, 739.99, 880.0, 1174.66],
+            golden: [659.25, 880.0, 1174.66, 1318.51],
+            page: [440.0, 554.37],
+            card: [493.88, 739.99],
+            send: [523.25, 659.25, 783.99, 1046.5],
+            arrive: [783.99, 987.77, 1174.66, 1567.98]
+          };
+          const notes = palettes[type] || palettes.star;
+          notes.forEach((freq, i) => {
+            const osc = ctx.createOscillator();
+            const g = ctx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.085);
+            g.gain.setValueAtTime(0.0001, now + i * 0.085);
+            g.gain.exponentialRampToValueAtTime(0.055, now + i * 0.085 + 0.03);
+            g.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.085 + 1.35);
+            osc.connect(g);
+            g.connect(ctx.destination);
+            osc.start(now + i * 0.085);
+            osc.stop(now + i * 0.085 + 1.4);
+          });
+        }
+      };
+
+      const soundBtn = document.getElementById('sound-toggle-btn');
+      const soundIconOff = document.getElementById('sound-icon-off');
+      const soundIconOn = document.getElementById('sound-icon-on');
+      const soundLabel = document.getElementById('sound-label');
+
+      soundBtn.addEventListener('click', () => {
+        audioEngine.enabled = !audioEngine.enabled;
+        soundBtn.setAttribute('aria-pressed', String(audioEngine.enabled));
+        soundIconOff.classList.toggle('hidden', audioEngine.enabled);
+        soundIconOn.classList.toggle('hidden', !audioEngine.enabled);
+        soundLabel.textContent = audioEngine.enabled ? 'Sound: On' : 'Sound: Off';
+        if (audioEngine.enabled) audioEngine.startPad();
+        else audioEngine.stopPad();
+      });
+
+      /* ======================================================================
+         SVG MOON BUILDER (SUPPORTS DYNAMIC LUNAR PHASES)
+         ====================================================================== */
+      let moonUidCounter = 0;
+
+      function createLuminousMoonHTML(size, phaseFraction, options = {}) {
+        const uid = 'm' + (++moonUidCounter);
+        const norm = ((phaseFraction % 1) + 1) % 1;
+        const r = 82, cx = 100, cy = 100;
+        const angle = norm * Math.PI * 2;
+        const rx = Math.abs(Math.cos(angle)) * r;
+        const isWaxing = norm <= 0.5;
+        const isGibbous = norm > 0.25 && norm < 0.75;
+        const outerSweep = isWaxing ? 1 : 0;
+        const innerSweep = isWaxing ? (isGibbous ? 1 : 0) : (isGibbous ? 0 : 1);
+
+        let litPath = '';
+        if (norm >= 0.008 && norm <= 0.992) {
+          if (Math.abs(norm - 0.5) < 0.008) {
+            litPath = `M ${cx} ${cy - r} A ${r} ${r} 0 1 1 ${cx} ${cy + r} A ${r} ${r} 0 1 1 ${cx} ${cy - r} Z`;
+          } else {
+            litPath = `M ${cx} ${cy - r} A ${r} ${r} 0 0 ${outerSweep} ${cx} ${cy + r} A ${rx} ${r} 0 0 ${innerSweep} ${cx} ${cy - r} Z`;
+          }
+        }
+        const illum = (1 - Math.cos(angle)) / 2;
+        const haloOpacity = (0.25 + illum * 0.55).toFixed(2);
+        const interactiveClass = options.interactive ? 'interactive' : '';
+        const roleAttr = options.interactive ? 'role="button" tabindex="0" aria-label="Interactive glowing moon"' : '';
+
+        return `
+          <div class="moon-wrap ${interactiveClass}" style="width:${size}px; height:${size}px;" ${roleAttr}>
+            <div class="moon-halo" style="opacity:${haloOpacity};"></div>
+            <svg class="moon-svg" viewBox="0 0 200 200">
+              <defs>
+                <radialGradient id="${uid}-surf" cx="38%" cy="35%" r="65%">
+                  <stop offset="0%" stop-color="#ffffff" />
+                  <stop offset="35%" stop-color="#f4f1ff" />
+                  <stop offset="72%" stop-color="#dcd5f8" />
+                  <stop offset="100%" stop-color="#b9b0e0" />
+                </radialGradient>
+                <radialGradient id="${uid}-dark" cx="50%" cy="50%" r="55%">
+                  <stop offset="0%" stop-color="#171d3d" />
+                  <stop offset="100%" stop-color="#0b0f26" />
+                </radialGradient>
+                <clipPath id="${uid}-clip">
+                  ${litPath ? `<path d="${litPath}" />` : `<circle cx="0" cy="0" r="0" />`}
+                </clipPath>
+              </defs>
+              <circle cx="100" cy="100" r="82" fill="url(#${uid}-dark)" />
+              <circle cx="100" cy="100" r="82" fill="none" stroke="rgba(196,181,253,0.22)" stroke-width="1.2" />
+              <g fill="#2b3363" opacity="0.35">
+                <ellipse cx="72" cy="74" rx="20" ry="15" transform="rotate(-18 72 74)" />
+                <ellipse cx="122" cy="88" rx="24" ry="18" transform="rotate(15 122 88)" />
+                <ellipse cx="94" cy="132" rx="18" ry="12" transform="rotate(-8 94 132)" />
+              </g>
+              <g clip-path="url(#${uid}-clip)">
+                <circle cx="100" cy="100" r="82" fill="url(#${uid}-surf)" />
+                <g fill="#9e95c7" opacity="0.24">
+                  <ellipse cx="72" cy="74" rx="20" ry="15" transform="rotate(-18 72 74)" />
+                  <ellipse cx="122" cy="88" rx="24" ry="18" transform="rotate(15 122 88)" />
+                  <ellipse cx="94" cy="132" rx="18" ry="12" transform="rotate(-8 94 132)" />
+                  <circle cx="62" cy="116" r="10" />
+                  <circle cx="136" cy="126" r="9" />
+                  <circle cx="110" cy="54" r="7" />
+                </g>
+                <g fill="#ffffff" opacity="0.3">
+                  <circle cx="70" cy="72" r="4" />
+                  <circle cx="120" cy="84" r="5" />
+                  <circle cx="92" cy="130" r="3.5" />
+                </g>
+              </g>
+            </svg>
+          </div>
+        `;
+      }
+
+      /* ======================================================================
+         PERSISTENT MIDNIGHT SKY CANVAS WITH SCROLL-LINKED COLOR EVOLUTION
+         ====================================================================== */
+      let currentSkyTone = 'early';
+
+      (function initNightSky() {
+        const canvas = document.getElementById('night-sky-canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        function resize() {
+          width = window.innerWidth;
+          height = window.innerHeight;
+          canvas.width = width * dpr;
+          canvas.height = height * dpr;
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        }
+        resize();
+        window.addEventListener('resize', resize);
+
+        const starCount = Math.min(180, Math.floor((width * height) / 7600));
+        const starColors = ['#e8eef8', '#c4b5fd', '#f5c6df', '#f3d89c', '#ffffff'];
+        const stars = Array.from({ length: starCount }, () => {
+          const layer = Math.random();
+          return {
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: layer < 0.65 ? Math.random() * 1.1 + 0.35 : Math.random() * 1.8 + 0.8,
+            alpha: Math.random() * 0.6 + 0.25,
+            speed: Math.random() * 0.018 + 0.005,
+            phase: Math.random() * Math.PI * 2,
+            driftY: -(Math.random() * 0.045 + 0.012),
+            color: starColors[Math.floor(Math.random() * starColors.length)]
+          };
+        });
+
+        const shootingStars = [];
+        const trail = [];
+        let lastShoot = performance.now();
+
+        window.addEventListener('pointermove', (e) => {
+          if (reducedMotion || Math.random() <= 0.52) return;
+          if (trail.length > 30) trail.shift();
+          trail.push({
+            x: e.clientX,
+            y: e.clientY,
+            vx: (Math.random() - 0.5) * 0.4,
+            vy: (Math.random() - 0.5) * 0.4 + 0.14,
+            life: 1,
+            r: Math.random() * 1.7 + 0.6,
+            color: Math.random() > 0.5 ? '#c4b5fd' : '#f3d89c'
+          });
+        }, { passive: true });
+
+        const palettes = {
+          early: { n1: [167, 139, 250, 0.075], n2: [148, 163, 214, 0.06] },
+          middle: { n1: [196, 181, 253, 0.09], n2: [245, 198, 223, 0.075] },
+          climax: { n1: [243, 216, 156, 0.088], n2: [196, 181, 253, 0.085] },
+          finale: { n1: [243, 216, 156, 0.078], n2: [245, 198, 223, 0.07] }
+        };
+        const curN1 = [167, 139, 250, 0.075];
+        const curN2 = [148, 163, 214, 0.06];
+
+        function render(now) {
+          ctx.clearRect(0, 0, width, height);
+          const target = palettes[currentSkyTone] || palettes.early;
+          for (let i = 0; i < 4; i++) {
+            curN1[i] += (target.n1[i] - curN1[i]) * 0.025;
+            curN2[i] += (target.n2[i] - curN2[i]) * 0.025;
+          }
+
+          const bg = ctx.createLinearGradient(0, 0, 0, height);
+          bg.addColorStop(0, '#050816');
+          bg.addColorStop(0.5, '#090e24');
+          bg.addColorStop(1, '#0f1635');
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, width, height);
+
+          const t = reducedMotion ? 0 : now * 0.00016;
+          const neb1 = ctx.createRadialGradient(
+            width * (0.24 + Math.sin(t) * 0.04),
+            height * (0.28 + Math.cos(t * 0.8) * 0.03),
+            10,
+            width * 0.24,
+            height * 0.28,
+            Math.max(width, height) * 0.56
+          );
+          neb1.addColorStop(0, `rgba(${Math.round(curN1[0])},${Math.round(curN1[1])},${Math.round(curN1[2])},${curN1[3]})`);
+          neb1.addColorStop(1, 'rgba(6,9,24,0)');
+          ctx.fillStyle = neb1;
+          ctx.fillRect(0, 0, width, height);
+
+          const neb2 = ctx.createRadialGradient(
+            width * (0.78 + Math.cos(t * 0.85) * 0.04),
+            height * (0.68 + Math.sin(t * 0.7) * 0.04),
+            10,
+            width * 0.78,
+            height * 0.68,
+            Math.max(width, height) * 0.52
+          );
+          neb2.addColorStop(0, `rgba(${Math.round(curN2[0])},${Math.round(curN2[1])},${Math.round(curN2[2])},${curN2[3]})`);
+          neb2.addColorStop(1, 'rgba(6,9,24,0)');
+          ctx.fillStyle = neb2;
+          ctx.fillRect(0, 0, width, height);
+
+          for (let i = 0; i < stars.length; i++) {
+            const s = stars[i];
+            if (!reducedMotion) {
+              s.phase += s.speed;
+              s.y += s.driftY;
+              if (s.y < -4) { s.y = height + 4; s.x = Math.random() * width; }
+            }
+            const a = reducedMotion ? s.alpha : Math.max(0.12, Math.min(1, s.alpha + Math.sin(s.phase) * 0.34));
+            ctx.beginPath();
+            ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+            ctx.fillStyle = s.color;
+            ctx.globalAlpha = a;
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          if (!reducedMotion && now - lastShoot > 7200 + Math.random() * 6200) {
+            lastShoot = now;
+            shootingStars.push({
+              x: Math.random() * width * 0.75 + width * 0.1,
+              y: Math.random() * height * 0.35,
+              vx: 6.5 + Math.random() * 3.5,
+              vy: 2.3 + Math.random() * 1.8,
+              life: 1,
+              len: 70 + Math.random() * 50
+            });
+          }
+
+          for (let i = shootingStars.length - 1; i >= 0; i--) {
+            const st = shootingStars[i];
+            st.x += st.vx;
+            st.y += st.vy;
+            st.life -= 0.022;
+            if (st.life <= 0) { shootingStars.splice(i, 1); continue; }
+            const g = ctx.createLinearGradient(st.x, st.y, st.x - st.vx * (st.len / 8), st.y - st.vy * (st.len / 8));
+            g.addColorStop(0, `rgba(255,255,255,${st.life * 0.9})`);
+            g.addColorStop(0.45, `rgba(243,216,156,${st.life * 0.45})`);
+            g.addColorStop(1, 'rgba(196,181,253,0)');
+            ctx.strokeStyle = g;
+            ctx.lineWidth = 1.6;
+            ctx.beginPath();
+            ctx.moveTo(st.x, st.y);
+            ctx.lineTo(st.x - st.vx * (st.len / 8), st.y - st.vy * (st.len / 8));
+            ctx.stroke();
+          }
+
+          for (let i = trail.length - 1; i >= 0; i--) {
+            const p = trail[i];
+            p.x += p.vx;
+            p.y += p.vy;
+            p.life -= 0.028;
+            if (p.life <= 0) { trail.splice(i, 1); continue; }
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r * p.life, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.life * 0.65;
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+
+          requestAnimationFrame(render);
+        }
+        requestAnimationFrame(render);
+      })();
+
+      /* ======================================================================
+         OPENING VEIL & TRANSITION INTO STORYBOOK
+         ====================================================================== */
+      const openingVeil = document.getElementById('opening-veil');
+      const mainStorybook = document.getElementById('main-storybook');
+      const veilMoonSlot = document.getElementById('veil-moon-slot');
+      const tonightMoonPill = document.getElementById('tonight-moon-pill');
+      const introLine1 = document.getElementById('intro-line-1');
+      const introLine2 = document.getElementById('intro-line-2');
+      const introBtnWrap = document.getElementById('intro-btn-wrap');
+      const enterUniverseBtn = document.getElementById('enter-universe-btn');
+
+      veilMoonSlot.innerHTML = createLuminousMoonHTML(168, tonightMoon.phaseFraction);
+      tonightMoonPill.textContent = `Tonight's moon · ${tonightMoon.phaseName} · ${tonightMoon.illumination}% lit`;
+
+      function runOpeningSequence() {
+        introLine1.classList.remove('visible');
+        introLine2.classList.remove('visible');
+        introBtnWrap.classList.remove('visible');
+        setTimeout(() => introLine1.classList.add('visible'), 400);
+        setTimeout(() => introLine2.classList.add('visible'), 1950);
+        setTimeout(() => introBtnWrap.classList.add('visible'), 2950);
+      }
+      runOpeningSequence();
+
+      let enteredUniverse = false;
+      enterUniverseBtn.addEventListener('click', () => {
+        audioEngine.playChime('moon');
+        openingVeil.classList.add('exiting');
+        setTimeout(() => {
+          openingVeil.classList.add('hidden');
+          openingVeil.classList.remove('exiting');
+          mainStorybook.classList.remove('hidden');
+          enteredUniverse = true;
+          window.scrollTo({ top: 0, behavior: 'instant' });
+          startGoldenStarLoop();
+          initOrbitsCanvasSize();
+        }, 780);
+      });
+
+      /* ======================================================================
+         CHAPTER PROGRESS NAVIGATION & SCROLL OBSERVERS
+         ====================================================================== */
+      const navDesktop = document.getElementById('chapter-nav-desktop');
+      const navMobile = document.getElementById('chapter-nav-mobile');
+
+      CHAPTERS.forEach((ch, idx) => {
+        const dBtn = document.createElement('button');
+        dBtn.className = 'chapter-dot-btn' + (idx === 0 ? ' active' : '');
+        dBtn.dataset.target = ch.id;
+        dBtn.setAttribute('aria-label', `Jump to ${ch.title}`);
+        dBtn.innerHTML = `<span class="chapter-dot-label">${ch.title}</span><span class="chapter-dot"></span>`;
+        dBtn.addEventListener('click', () => {
+          const el = document.getElementById(ch.id);
+          if (el) el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        });
+        navDesktop.appendChild(dBtn);
+
+        const mBtn = document.createElement('button');
+        mBtn.className = 'mobile-dot' + (idx === 0 ? ' active' : '');
+        mBtn.dataset.target = ch.id;
+        mBtn.setAttribute('aria-label', `Jump to ${ch.title}`);
+        mBtn.addEventListener('click', () => {
+          const el = document.getElementById(ch.id);
+          if (el) el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+        });
+        navMobile.appendChild(mBtn);
+      });
+
+      function setActiveChapter(id) {
+        document.querySelectorAll('.chapter-dot-btn, .mobile-dot').forEach((btn) => {
+          btn.classList.toggle('active', btn.dataset.target === id);
+        });
+        const sec = document.getElementById(id);
+        if (sec && sec.dataset.tone) currentSkyTone = sec.dataset.tone;
+      }
+
+      const chapterObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            setActiveChapter(entry.target.id);
+            if (entry.target.id === 'chapter-finale') startFinaleReveal();
+          }
+        });
+      }, { threshold: 0.28 });
+
+      CHAPTERS.forEach((ch) => {
+        const el = document.getElementById(ch.id);
+        if (el) chapterObserver.observe(el);
+      });
+
+      /* ======================================================================
+         WANDERING GOLDEN STAR (GLOBAL EASTER EGG)
+         ====================================================================== */
+      const goldenWrap = document.getElementById('golden-star-wrap');
+      const goldenBtn = document.getElementById('golden-star-btn');
+      const goldenToast = document.getElementById('golden-secret-toast');
+      const goldenCountEl = document.getElementById('golden-secret-count');
+      const goldenTextEl = document.getElementById('golden-secret-text');
+      const goldenCloseBtn = document.getElementById('golden-secret-close');
+
+      const discoveredSecrets = new Set();
+      let goldenShowTimer = null;
+      let goldenHideTimer = null;
+      let goldenCaught = false;
+
+      function scheduleGoldenStar(delay) {
+        clearTimeout(goldenShowTimer);
+        clearTimeout(goldenHideTimer);
+        if (!enteredUniverse) return;
+        goldenShowTimer = setTimeout(() => {
+          if (!enteredUniverse) return;
+          goldenCaught = false;
+          goldenBtn.classList.remove('caught');
+          goldenWrap.style.top = (16 + Math.random() * 58) + '%';
+          goldenWrap.style.left = (12 + Math.random() * 72) + '%';
+          goldenWrap.classList.remove('hidden');
+
+          goldenHideTimer = setTimeout(() => {
+            goldenWrap.classList.add('hidden');
+            scheduleGoldenStar(16000 + Math.random() * 6000);
+          }, 10500);
+        }, delay);
+      }
+
+      function startGoldenStarLoop() {
+        scheduleGoldenStar(15000);
+      }
+
+      goldenBtn.addEventListener('click', () => {
+        if (goldenCaught) return;
+        goldenCaught = true;
+        goldenBtn.classList.add('caught');
+        audioEngine.playChime('golden');
+
+        const nextIdx = discoveredSecrets.size < GOLDEN_STAR_SECRETS.length
+          ? discoveredSecrets.size
+          : Math.floor(Math.random() * GOLDEN_STAR_SECRETS.length);
+        discoveredSecrets.add(nextIdx);
+
+        goldenCountEl.textContent = `✦ Golden Star Secret ${discoveredSecrets.size} / ${GOLDEN_STAR_SECRETS.length}`;
+        goldenTextEl.textContent = `"${GOLDEN_STAR_SECRETS[nextIdx]}"`;
+        goldenToast.classList.remove('hidden');
+
+        setTimeout(() => {
+          goldenWrap.classList.add('hidden');
+          goldenBtn.classList.remove('caught');
+        }, 900);
+      });
+
+      goldenCloseBtn.addEventListener('click', () => goldenToast.classList.add('hidden'));
+
+      /* ======================================================================
+         CHAPTER I: INTERACTIVE MOON & HIDDEN STAR
+         ====================================================================== */
+      const ch1MoonSlot = document.getElementById('chapter1-moon-slot');
+      const moonTapHint = document.getElementById('moon-tap-hint');
+      const moonTapCounter = document.getElementById('moon-tap-counter');
+      const moonNotesList = document.getElementById('moon-notes-list');
+      const hiddenStarBtn = document.getElementById('hidden-star-btn');
+      const hiddenStarCard = document.getElementById('hidden-star-card');
+
+      ch1MoonSlot.innerHTML = createLuminousMoonHTML(185, 0.5, { interactive: true });
+      let revealedMoonNotes = 0;
+
+      function triggerMoonRipple(container) {
+        const wrap = container.querySelector('.moon-wrap');
+        if (!wrap) return;
+        const ring = document.createElement('span');
+        ring.className = 'moon-ripple-ring';
+        wrap.appendChild(ring);
+        setTimeout(() => ring.remove(), 920);
+      }
+
+      function handleChapter1MoonTap() {
+        triggerMoonRipple(ch1MoonSlot);
+        audioEngine.playChime('moon');
+        if (revealedMoonNotes < MOON_MESSAGES.length) {
+          const idx = revealedMoonNotes++;
+          const card = document.createElement('div');
+          card.className = 'moon-note-card moon-glass animate-emerge';
+          card.innerHTML = `
+            <span class="font-serif" style="font-style:italic; color:#f3d89c; font-size:18px; margin-top:2px;">0${idx + 1}</span>
+            <p class="font-serif" style="font-size: clamp(1.15rem, 3vw, 1.35rem); color:#f1f5f9;">"${MOON_MESSAGES[idx]}"</p>
+          `;
+          moonNotesList.appendChild(card);
+          moonTapCounter.textContent = `${revealedMoonNotes} of ${MOON_MESSAGES.length} moonlit notes`;
+          if (revealedMoonNotes === MOON_MESSAGES.length) {
+            moonTapHint.textContent = 'Every moonlit note has been delivered ✨';
+          }
+        }
+      }
+
+      ch1MoonSlot.addEventListener('click', handleChapter1MoonTap);
+      ch1MoonSlot.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleChapter1MoonTap(); }
+      });
+
+      hiddenStarBtn.addEventListener('click', () => {
+        audioEngine.playChime('secret');
+        hiddenStarCard.classList.toggle('hidden');
+      });
+
+      /* ======================================================================
+         CHAPTER II: 29.5-DAY LUNAR DIAL
+         ====================================================================== */
+      const lunarDialEl = document.getElementById('lunar-dial');
+      const dialMoonSlot = document.getElementById('dial-moon-slot');
+      const dialMilestonesGroup = document.getElementById('dial-milestones-group');
+      const dialHandle = document.getElementById('dial-handle');
+      const dialDayPill = document.getElementById('dial-day-pill');
+      const dialPhasePill = document.getElementById('dial-phase-pill');
+      const dialLitPill = document.getElementById('dial-lit-pill');
+      const dialSlider = document.getElementById('dial-slider');
+      const dialPrevBtn = document.getElementById('dial-prev-btn');
+      const dialNextBtn = document.getElementById('dial-next-btn');
+      const dialMilestoneBox = document.getElementById('dial-milestone-box');
+      const dialVisitedText = document.getElementById('dial-visited-text');
+
+      let currentDialDay = 3;
+      const visitedMilestones = new Set([3]);
+      let lastMilestoneChimed = 3;
+      let isDraggingDial = false;
+
+      function renderDial(day) {
+        currentDialDay = Math.max(0, Math.min(29.5, Number(day.toFixed(1))));
+        dialSlider.value = currentDialDay;
+
+        const f = currentDialDay / SYNODIC_MONTH;
+        const illum = Math.round(((1 - Math.cos(f * Math.PI * 2)) / 2) * 100);
+        const phaseName = getPhaseNameFromFraction(f);
+
+        dialMoonSlot.innerHTML = createLuminousMoonHTML(164, f);
+        dialDayPill.textContent = `Symbolic Night ${Math.round(currentDialDay)} / 29.5`;
+        dialPhasePill.textContent = phaseName;
+        dialLitPill.textContent = `${illum}% lit`;
+
+        const ringR = 132;
+        const handleAng = (currentDialDay / SYNODIC_MONTH) * Math.PI * 2 - Math.PI / 2;
+        const hx = 160 + Math.cos(handleAng) * ringR;
+        const hy = 160 + Math.sin(handleAng) * ringR;
+        dialHandle.setAttribute('transform', `translate(${hx.toFixed(1)}, ${hy.toFixed(1)})`);
+
+        const near = LUNAR_MILESTONES.find((m) => Math.abs(m.day - currentDialDay) <= 1.25) || null;
+        if (near) {
+          visitedMilestones.add(near.day);
+          if (lastMilestoneChimed !== near.day) {
+            lastMilestoneChimed = near.day;
+            audioEngine.playChime('star');
+          }
+          dialMilestoneBox.innerHTML = `
+            <div class="moon-glass animate-emerge" style="width:100%; padding:20px 24px; border-radius:20px; border-color:rgba(243,216,156,0.38);">
+              <p style="font-size:11px; text-transform:uppercase; letter-spacing:0.24em; color:#f3d89c; margin-bottom:8px;">
+                Symbolic Day ${near.day} • ${near.phase}
+              </p>
+              <p class="font-serif" style="font-style:italic; font-size: clamp(1.25rem, 3.2vw, 1.55rem); color:#ffffff;">
+                "${near.message}"
+              </p>
+            </div>
+          `;
+        } else {
+          lastMilestoneChimed = null;
+          dialMilestoneBox.innerHTML = `
+            <div style="width:100%; padding:20px 24px; border-radius:20px; border:1px solid rgba(196,181,253,0.16); background:rgba(15,22,53,0.35);">
+              <p style="font-size:14px; font-style:italic; color:rgba(226,232,240,0.65);">
+                Keep turning the lunar ring toward a glowing milestone star...
+              </p>
+            </div>
+          `;
+        }
+
+        dialVisitedText.textContent = `${visitedMilestones.size} / ${LUNAR_MILESTONES.length} moonlit nights visited`;
+
+        // Render milestone dots
+        dialMilestonesGroup.innerHTML = '';
+        LUNAR_MILESTONES.forEach((m) => {
+          const a = (m.day / SYNODIC_MONTH) * Math.PI * 2 - Math.PI / 2;
+          const mx = 160 + Math.cos(a) * ringR;
+          const my = 160 + Math.sin(a) * ringR;
+          const isNear = near && near.day === m.day;
+          const isVis = visitedMilestones.has(m.day);
+          const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+          g.style.cursor = 'pointer';
+          g.innerHTML = `
+            <circle cx="${mx}" cy="${my}" r="14" fill="transparent" />
+            <circle cx="${mx}" cy="${my}" r="${isNear ? 6.5 : 4.2}" fill="${isNear ? '#f3d89c' : isVis ? '#c4b5fd' : 'rgba(226,232,240,0.45)'}" />
+          `;
+          g.addEventListener('pointerdown', (e) => { e.stopPropagation(); renderDial(m.day); });
+          dialMilestonesGroup.appendChild(g);
+        });
+      }
+
+      function updateDialFromPointer(clientX, clientY) {
+        const rect = lunarDialEl.getBoundingClientRect();
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        let angle = Math.atan2(clientY - cy, clientX - cx) + Math.PI / 2;
+        if (angle < 0) angle += Math.PI * 2;
+        renderDial((angle / (Math.PI * 2)) * SYNODIC_MONTH);
+      }
+
+      lunarDialEl.addEventListener('pointerdown', (e) => {
+        isDraggingDial = true;
+        lunarDialEl.setPointerCapture(e.pointerId);
+        updateDialFromPointer(e.clientX, e.clientY);
+      });
+      lunarDialEl.addEventListener('pointermove', (e) => {
+        if (isDraggingDial) updateDialFromPointer(e.clientX, e.clientY);
+      });
+      lunarDialEl.addEventListener('pointerup', () => { isDraggingDial = false; });
+      lunarDialEl.addEventListener('pointercancel', () => { isDraggingDial = false; });
+
+      dialSlider.addEventListener('input', (e) => renderDial(parseFloat(e.target.value)));
+
+      function stepMilestone(dir) {
+        const idx = LUNAR_MILESTONES.findIndex((m) => m.day >= currentDialDay - 0.5);
+        const cur = idx === -1 ? LUNAR_MILESTONES.length - 1 : idx;
+        const next = (cur + dir + LUNAR_MILESTONES.length) % LUNAR_MILESTONES.length;
+        renderDial(LUNAR_MILESTONES[next].day);
+      }
+      dialPrevBtn.addEventListener('click', () => stepMilestone(-1));
+      dialNextBtn.addEventListener('click', () => stepMilestone(1));
+
+      renderDial(3);
+
+      /* ======================================================================
+         CHAPTER III: THE MOON'S SECRET DIARY
+         ====================================================================== */
+      const cuteMoonSlot = document.getElementById('cute-moon-slot');
+      const cuteMoonMood = document.getElementById('cute-moon-mood');
+      const diaryClosedBtn = document.getElementById('diary-closed-btn');
+      const diaryOpenCard = document.getElementById('diary-open-card');
+      const diaryEntryNum = document.getElementById('diary-entry-num');
+      const diaryBody = document.getElementById('diary-body');
+      const diaryDots = document.getElementById('diary-dots');
+      const diaryPrevBtn = document.getElementById('diary-prev-btn');
+      const diaryNextBtn = document.getElementById('diary-next-btn');
+
+      let diaryOpened = false;
+      let diaryPage = 0;
+
+      function renderCuteMoon(mood) {
+        const happyEyes = mood === 'warm' || mood === 'relieved';
+        const eyesSVG = happyEyes
+          ? `<path d="M 65 86 Q 72 78 79 86" fill="none" stroke="#2d2654" stroke-width="3.2" stroke-linecap="round" />
+             <path d="M 101 86 Q 108 78 115 86" fill="none" stroke="#2d2654" stroke-width="3.2" stroke-linecap="round" />`
+          : `<circle cx="72" cy="84" r="4.8" fill="#2d2654" /><circle cx="70.5" cy="82.2" r="1.6" fill="#ffffff" />
+             <circle cx="108" cy="84" r="4.8" fill="#2d2654" /><circle cx="106.5" cy="82.2" r="1.6" fill="#ffffff" />`;
+
+        const mouthMap = {
+          curious: `<circle cx="90" cy="100" r="3.5" fill="none" stroke="#2d2654" stroke-width="2.8" />`,
+          proud: `<path d="M 81 98 Q 90 107 99 98" fill="none" stroke="#2d2654" stroke-width="3" stroke-linecap="round" />`,
+          amused: `<path d="M 82 99 Q 91 104 100 96" fill="none" stroke="#2d2654" stroke-width="3" stroke-linecap="round" />`,
+          relieved: `<path d="M 80 97 Q 90 109 100 97" fill="none" stroke="#2d2654" stroke-width="3" stroke-linecap="round" />`,
+          warm: `<path d="M 79 97 Q 90 110 101 97" fill="none" stroke="#2d2654" stroke-width="3.2" stroke-linecap="round" />`
+        };
+
+        cuteMoonSlot.innerHTML = `
+          <svg viewBox="0 0 180 180" style="width:100%; height:100%; filter: drop-shadow(0 0 22px rgba(223,211,255,0.45));">
+            <defs>
+              <radialGradient id="cute-moon-g" cx="38%" cy="34%" r="68%">
+                <stop offset="0%" stop-color="#fffdf7" />
+                <stop offset="55%" stop-color="#efe9ff" />
+                <stop offset="100%" stop-color="#c7bce8" />
+              </radialGradient>
+            </defs>
+            <circle cx="90" cy="90" r="68" fill="url(#cute-moon-g)" />
+            <circle cx="52" cy="58" r="10" fill="#a89cd1" opacity="0.22" />
+            <circle cx="128" cy="64" r="12" fill="#a89cd1" opacity="0.2" />
+            <circle cx="118" cy="124" r="9" fill="#a89cd1" opacity="0.2" />
+            <ellipse cx="62" cy="98" rx="9" ry="5" fill="#f5c6df" opacity="0.62" />
+            <ellipse cx="118" cy="98" rx="9" ry="5" fill="#f5c6df" opacity="0.62" />
+            <g class="animate-blink">${eyesSVG}</g>
+            ${mouthMap[mood] || mouthMap.curious}
+          </svg>
+        `;
+      }
+
+      function renderDiaryPage() {
+        const entry = DIARY_ENTRIES[diaryPage];
+        renderCuteMoon(entry.mood);
+        cuteMoonMood.textContent = entry.moodLabel;
+        diaryEntryNum.textContent = `Entry ${entry.entry} of ${DIARY_ENTRIES.length}`;
+        diaryBody.textContent = entry.text;
+        diaryDots.innerHTML = '';
+        DIARY_ENTRIES.forEach((_, i) => {
+          const b = document.createElement('button');
+          b.className = 'diary-dot' + (i === diaryPage ? ' active' : '');
+          b.setAttribute('aria-label', `Diary entry ${i + 1}`);
+          b.addEventListener('click', () => {
+            audioEngine.playChime('page');
+            diaryPage = i;
+            renderDiaryPage();
+          });
+          diaryDots.appendChild(b);
+        });
+      }
+
+      renderCuteMoon('curious');
+
+      diaryClosedBtn.addEventListener('click', () => {
+        audioEngine.playChime('page');
+        diaryOpened = true;
+        diaryClosedBtn.classList.add('hidden');
+        diaryOpenCard.classList.remove('hidden');
+        diaryOpenCard.classList.add('animate-emerge');
+        renderDiaryPage();
+      });
+
+      diaryPrevBtn.addEventListener('click', () => {
+        audioEngine.playChime('page');
+        diaryPage = (diaryPage - 1 + DIARY_ENTRIES.length) % DIARY_ENTRIES.length;
+        renderDiaryPage();
+      });
+
+      diaryNextBtn.addEventListener('click', () => {
+        audioEngine.playChime('page');
+        diaryPage = (diaryPage + 1) % DIARY_ENTRIES.length;
+        renderDiaryPage();
+      });
+
+      window.addEventListener('keydown', (e) => {
+        if (!diaryOpened) return;
+        if (document.activeElement && (document.activeElement.tagName === 'TEXTAREA' || document.activeElement.tagName === 'INPUT')) return;
+        if (e.key === 'ArrowRight') {
+          audioEngine.playChime('page');
+          diaryPage = (diaryPage + 1) % DIARY_ENTRIES.length;
+          renderDiaryPage();
+        } else if (e.key === 'ArrowLeft') {
+          audioEngine.playChime('page');
+          diaryPage = (diaryPage - 1 + DIARY_ENTRIES.length) % DIARY_ENTRIES.length;
+          renderDiaryPage();
+        }
+      });
+
+      /* ======================================================================
+         CHAPTER IV: CONSTELLATION OF LITTLE MEMORIES
+         ====================================================================== */
+      const constStage = document.getElementById('constellation-stage');
+      const constSvg = document.getElementById('constellation-svg');
+      const constStarsLayer = document.getElementById('constellation-stars-layer');
+      const constCountEl = document.getElementById('constellation-count');
+      const constCompleteMsg = document.getElementById('constellation-complete-msg');
+      const constCardWrap = document.getElementById('constellation-card-wrap');
+
+      const litStars = [];
+      let selectedStarId = null;
+
+      function renderConstellation() {
+        constSvg.innerHTML = '';
+        for (let i = 1; i < litStars.length; i++) {
+          const prev = CONSTELLATION_STARS[litStars[i - 1]];
+          const curr = CONSTELLATION_STARS[litStars[i]];
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+          line.setAttribute('x1', prev.x);
+          line.setAttribute('y1', prev.y);
+          line.setAttribute('x2', curr.x);
+          line.setAttribute('y2', curr.y);
+          line.setAttribute('stroke', 'rgba(196,181,253,0.75)');
+          line.setAttribute('stroke-width', '0.45');
+          line.setAttribute('stroke-dasharray', '1.2 0.8');
+          constSvg.appendChild(line);
+        }
+
+        constStarsLayer.querySelectorAll('.star-node-btn').forEach((btn) => {
+          const id = Number(btn.dataset.id);
+          btn.classList.toggle('lit', litStars.includes(id));
+          btn.classList.toggle('selected', selectedStarId === id);
+        });
+
+        constCountEl.textContent = `${litStars.length} / ${CONSTELLATION_STARS.length} stars connected`;
+        if (litStars.length === CONSTELLATION_STARS.length) {
+          constStage.classList.add('complete');
+          constCompleteMsg.classList.remove('hidden');
+        }
+
+        if (selectedStarId !== null) {
+          const s = CONSTELLATION_STARS[selectedStarId];
+          constCardWrap.innerHTML = `
+            <div class="moon-glass animate-emerge" style="width:100%; padding:20px 24px; border-radius:20px;">
+              <p style="font-size:11px; text-transform:uppercase; letter-spacing:0.25em; color:#c4b5fd; margin-bottom:8px;">Star ${s.label}</p>
+              <p class="font-serif" style="font-style:italic; font-size: clamp(1.25rem, 3.2vw, 1.55rem); color:#ffffff;">"${s.message}"</p>
+            </div>
+          `;
+        }
+      }
+
+      CONSTELLATION_STARS.forEach((star) => {
+        const btn = document.createElement('button');
+        btn.className = 'star-node-btn';
+        btn.dataset.id = star.id;
+        btn.style.left = star.x + '%';
+        btn.style.top = star.y + '%';
+        btn.setAttribute('aria-label', `Memory star ${star.label}`);
+        btn.innerHTML = '<span class="star-node-core"></span>';
+        btn.addEventListener('click', () => {
+          audioEngine.playChime('star');
+          if (!litStars.includes(star.id)) litStars.push(star.id);
+          selectedStarId = star.id;
+          renderConstellation();
+        });
+        constStarsLayer.appendChild(btn);
+      });
+
+      /* ======================================================================
+         CHAPTER V: TWO ORBITS — THE REUNION (HIGH-DPI CANVAS)
+         ====================================================================== */
+      const orbitsCanvas = document.getElementById('orbits-canvas');
+      const orbitsCtx = orbitsCanvas.getContext('2d');
+      const orbitsHoldWrap = document.getElementById('orbits-hold-wrap');
+      const holdReuniteBtn = document.getElementById('hold-reunite-btn');
+      const holdProgressFill = document.getElementById('hold-progress-fill');
+      const holdBtnText = document.getElementById('hold-btn-text');
+      const orbitsReunitedMsg = document.getElementById('orbits-reunited-msg');
+      const replayOrbitsBtn = document.getElementById('replay-orbits-btn');
+
+      let orbitsW = 640, orbitsH = 340;
+      let isHoldingOrbits = false;
+      let orbitsReunited = false;
+      let orbitsProgress = 0;
+      let orbitsBurst = 0;
+      let orbitsShoot = null;
+      let orbitsTime = 0;
+      const trailA = [], trailB = [];
+      const stardust = Array.from({ length: 75 }, (_, i) => ({
+        angle: (i / 75) * Math.PI * 2,
+        radiusOffset: (Math.random() - 0.5) * 28,
+        size: Math.random() * 1.9 + 0.7,
+        speed: 0.008 + Math.random() * 0.01,
+        color: i % 2 === 0 ? '#f3d89c' : '#c4b5fd'
+      }));
+
+      function initOrbitsCanvasSize() {
+        const parent = orbitsCanvas.parentElement;
+        orbitsW = parent ? parent.clientWidth || 640 : 640;
+        orbitsH = window.innerWidth < 640 ? 300 : 370;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        orbitsCanvas.width = orbitsW * dpr;
+        orbitsCanvas.height = orbitsH * dpr;
+        orbitsCanvas.style.height = orbitsH + 'px';
+        orbitsCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      initOrbitsCanvasSize();
+      window.addEventListener('resize', initOrbitsCanvasSize);
+
+      function renderOrbits() {
+        orbitsCtx.clearRect(0, 0, orbitsW, orbitsH);
+        const cx = orbitsW / 2;
+        const cy = orbitsH / 2;
+
+        if (!orbitsReunited) {
+          if (isHoldingOrbits) {
+            orbitsProgress = Math.min(1, orbitsProgress + (reducedMotion ? 0.04 : 0.011));
+            const pct = Math.round(orbitsProgress * 100);
+            holdProgressFill.style.width = pct + '%';
+            holdBtnText.textContent = `Pulling orbits together... ${pct}%`;
+            if (orbitsProgress >= 1) {
+              orbitsReunited = true;
+              isHoldingOrbits = false;
+              orbitsBurst = 1;
+              orbitsShoot = { x: orbitsW * 0.1, y: orbitsH * 0.18, vx: orbitsW * 0.025, vy: orbitsH * 0.012, life: 1 };
+              audioEngine.playChime('arrive');
+              orbitsHoldWrap.classList.add('hidden');
+              orbitsReunitedMsg.classList.remove('hidden');
+            }
+          } else if (orbitsProgress > 0) {
+            orbitsProgress = Math.max(0, orbitsProgress - 0.014);
+            const pct = Math.round(orbitsProgress * 100);
+            holdProgressFill.style.width = pct + '%';
+            if (pct === 0) holdBtnText.textContent = 'Press and hold to pull our orbits back together ✨';
+          }
+        }
+
+        const p = orbitsReunited ? 1 : orbitsProgress;
+        orbitsTime += reducedMotion ? 0.012 : 0.028;
+
+        const sep = (1 - p) * (orbitsW * 0.24);
+        const orbitR = (1 - p) * 46 + p * 54;
+
+        const ax = cx - sep + Math.cos(orbitsTime) * orbitR;
+        const ay = cy + Math.sin(orbitsTime) * orbitR * 0.62;
+        const bx = cx + sep + Math.cos(orbitsTime + Math.PI) * orbitR;
+        const by = cy + Math.sin(orbitsTime + Math.PI) * orbitR * 0.62;
+
+        trailA.push({ x: ax, y: ay });
+        trailB.push({ x: bx, y: by });
+        if (trailA.length > 48) trailA.shift();
+        if (trailB.length > 48) trailB.shift();
+
+        function drawTrail(arr, rgb) {
+          for (let i = 1; i < arr.length; i++) {
+            const a = (i / arr.length) * (0.25 + p * 0.55);
+            orbitsCtx.strokeStyle = `rgba(${rgb},${a})`;
+            orbitsCtx.lineWidth = 1.4 + (i / arr.length) * 1.8;
+            orbitsCtx.beginPath();
+            orbitsCtx.moveTo(arr[i - 1].x, arr[i - 1].y);
+            orbitsCtx.lineTo(arr[i].x, arr[i].y);
+            orbitsCtx.stroke();
+          }
+        }
+        drawTrail(trailA, '196, 181, 253');
+        drawTrail(trailB, '243, 216, 156');
+
+        if (p > 0.75) {
+          const ringA = (p - 0.75) / 0.25;
+          stardust.forEach((s) => {
+            s.angle += s.speed;
+            const rx = cx + Math.cos(s.angle) * (orbitR + 28 + s.radiusOffset);
+            const ry = cy + Math.sin(s.angle) * ((orbitR + 28 + s.radiusOffset) * 0.62);
+            orbitsCtx.beginPath();
+            orbitsCtx.arc(rx, ry, s.size, 0, Math.PI * 2);
+            orbitsCtx.fillStyle = s.color;
+            orbitsCtx.globalAlpha = ringA * 0.85;
+            orbitsCtx.fill();
+          });
+          orbitsCtx.globalAlpha = 1;
+        }
+
+        function drawOrb(x, y, glowColor) {
+          const g = orbitsCtx.createRadialGradient(x, y, 2, x, y, 26);
+          g.addColorStop(0, '#ffffff');
+          g.addColorStop(0.35, glowColor);
+          g.addColorStop(1, 'rgba(6,9,24,0)');
+          orbitsCtx.fillStyle = g;
+          orbitsCtx.beginPath();
+          orbitsCtx.arc(x, y, 26, 0, Math.PI * 2);
+          orbitsCtx.fill();
+
+          orbitsCtx.beginPath();
+          orbitsCtx.arc(x, y, 6.5, 0, Math.PI * 2);
+          orbitsCtx.fillStyle = '#ffffff';
+          orbitsCtx.fill();
+        }
+        drawOrb(ax, ay, 'rgba(196,181,253,0.78)');
+        drawOrb(bx, by, 'rgba(243,216,156,0.82)');
+
+        if (orbitsBurst > 0.01) {
+          orbitsBurst *= 0.94;
+          const r = (1 - orbitsBurst) * 180 + 20;
+          const bg = orbitsCtx.createRadialGradient(cx, cy, 4, cx, cy, r);
+          bg.addColorStop(0, `rgba(243,216,156,${orbitsBurst * 0.6})`);
+          bg.addColorStop(0.5, `rgba(196,181,253,${orbitsBurst * 0.3})`);
+          bg.addColorStop(1, 'rgba(6,9,24,0)');
+          orbitsCtx.fillStyle = bg;
+          orbitsCtx.beginPath();
+          orbitsCtx.arc(cx, cy, r, 0, Math.PI * 2);
+          orbitsCtx.fill();
+        }
+
+        if (orbitsShoot && orbitsShoot.life > 0) {
+          orbitsShoot.x += orbitsShoot.vx;
+          orbitsShoot.y += orbitsShoot.vy;
+          orbitsShoot.life -= 0.025;
+          const sg = orbitsCtx.createLinearGradient(
+            orbitsShoot.x, orbitsShoot.y,
+            orbitsShoot.x - orbitsShoot.vx * 5, orbitsShoot.y - orbitsShoot.vy * 5
+          );
+          sg.addColorStop(0, `rgba(255,255,255,${orbitsShoot.life})`);
+          sg.addColorStop(0.5, `rgba(243,216,156,${orbitsShoot.life * 0.6})`);
+          sg.addColorStop(1, 'rgba(196,181,253,0)');
+          orbitsCtx.strokeStyle = sg;
+          orbitsCtx.lineWidth = 2.2;
+          orbitsCtx.beginPath();
+          orbitsCtx.moveTo(orbitsShoot.x, orbitsShoot.y);
+          orbitsCtx.lineTo(orbitsShoot.x - orbitsShoot.vx * 5, orbitsShoot.y - orbitsShoot.vy * 5);
+          orbitsCtx.stroke();
+        }
+
+        requestAnimationFrame(renderOrbits);
+      }
+      requestAnimationFrame(renderOrbits);
+
+      function startHold() { if (!orbitsReunited) isHoldingOrbits = true; }
+      function endHold() { isHoldingOrbits = false; }
+
+      [holdReuniteBtn, orbitsCanvas].forEach((el) => {
+        el.addEventListener('pointerdown', startHold);
+        el.addEventListener('pointerup', endHold);
+        el.addEventListener('pointerleave', endHold);
+        el.addEventListener('pointercancel', endHold);
+      });
+      holdReuniteBtn.addEventListener('keydown', (e) => {
+        if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); startHold(); }
+      });
+      holdReuniteBtn.addEventListener('keyup', endHold);
+
+      replayOrbitsBtn.addEventListener('click', () => {
+        orbitsReunited = false;
+        orbitsProgress = 0;
+        isHoldingOrbits = false;
+        holdProgressFill.style.width = '0%';
+        holdBtnText.textContent = 'Press and hold to pull our orbits back together ✨';
+        orbitsReunitedMsg.classList.add('hidden');
+        orbitsHoldWrap.classList.remove('hidden');
+      });
+
+      /* ======================================================================
+         CHAPTER VI: 6 3D-FLIPPING KEEPSAKE CARDS
+         ====================================================================== */
+      const cardsGrid = document.getElementById('keepsake-cards-grid');
+      const cardsCounterText = document.getElementById('cards-counter-text');
+      const flippedSet = new Set();
+
+      KEEPSAKE_CARDS.forEach((card, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'flip-card-btn';
+        btn.setAttribute('aria-label', `${card.front} — tap to flip`);
+        btn.innerHTML = `
+          <div class="flip-card-inner">
+            <div class="flip-face flip-front moon-glass">
+              <span style="color:#f3d89c; font-size:18px; margin-bottom:14px;">✦</span>
+              <p class="font-serif" style="font-size:25px; color:#f1f5f9;">${card.front}</p>
+              <span style="margin-top:18px; font-size:11px; text-transform:uppercase; letter-spacing:0.22em; color:rgba(226,232,240,0.52);">Tap to open</span>
+            </div>
+            <div class="flip-face flip-back">
+              <span style="font-size:10px; text-transform:uppercase; letter-spacing:0.24em; color:#f3d89c; margin-bottom:12px;">${card.front}</span>
+              <p class="font-serif" style="font-style:italic; font-size:20px; color:#ffffff; line-height:1.45;">"${card.back}"</p>
+            </div>
+          </div>
+        `;
+        btn.addEventListener('click', () => {
+          audioEngine.playChime('card');
+          btn.classList.toggle('flipped');
+          if (btn.classList.contains('flipped')) flippedSet.add(idx);
+          else flippedSet.delete(idx);
+          cardsCounterText.textContent = `Tap each card to turn it over (${flippedSet.size} / ${KEEPSAKE_CARDS.length} opened)`;
+        });
+        cardsGrid.appendChild(btn);
+      });
+
+      /* ======================================================================
+         CHAPTER VII & VIII: PROMISE MOON & MESSAGE TO THE MOON
+         ====================================================================== */
+      document.getElementById('promise-moon-slot').innerHTML = createLuminousMoonHTML(115, 0.5);
+      const sendMoonSlot = document.getElementById('send-moon-slot');
+      sendMoonSlot.innerHTML = createLuminousMoonHTML(190, 0.5);
+
+      const noteForm = document.getElementById('moon-note-form');
+      const noteInput = document.getElementById('moon-note-input');
+      const sendMoonBtn = document.getElementById('send-moon-btn');
+      const envelopeFlightBox = document.getElementById('envelope-flight-box');
+      const envelopeIconCard = document.getElementById('envelope-icon-card');
+      const deliveryStatusText = document.getElementById('delivery-status-text');
+      const noteDeliveredBox = document.getElementById('note-delivered-box');
+      const sendAnotherBtn = document.getElementById('send-another-btn');
+
+      let savedMoonNote = '';
+      let sentNoteCount = 0;
+
+      noteInput.addEventListener('input', () => {
+        sendMoonBtn.disabled = !noteInput.value.trim();
+      });
+
+      function addOrbitingStarToSendMoon() {
+        const wrap = sendMoonSlot.querySelector('.moon-wrap');
+        if (!wrap) return;
+        const ring = document.createElement('div');
+        ring.className = 'orbit-star-ring';
+        ring.style.animationDuration = (11 + sentNoteCount * 2.4) + 's';
+        ring.innerHTML = '<span class="orbit-star-dot"></span>';
+        wrap.appendChild(ring);
+      }
+
+      noteForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const text = noteInput.value.trim();
+        if (!text) return;
+        savedMoonNote = text;
+        audioEngine.playChime('send');
+
+        noteForm.classList.add('hidden');
+        envelopeFlightBox.classList.remove('hidden');
+        envelopeIconCard.classList.remove('flying');
+        deliveryStatusText.textContent = 'Folding carefully into a paper envelope...';
+
+        setTimeout(() => {
+          deliveryStatusText.textContent = 'Sealing with a drop of starlight...';
+          envelopeIconCard.classList.add('flying');
+        }, 650);
+
+        setTimeout(() => {
+          deliveryStatusText.textContent = "Tucked safely into the moon's pocket. ✨";
+          triggerMoonRipple(sendMoonSlot);
+          sentNoteCount++;
+          addOrbitingStarToSendMoon();
+          audioEngine.playChime('arrive');
+        }, 2150);
+
+        setTimeout(() => {
+          envelopeFlightBox.classList.add('hidden');
+          noteDeliveredBox.classList.remove('hidden');
+          includeNoteLabel.classList.remove('hidden');
+          includeNoteCheckbox.checked = true;
+          renderPostcard();
+        }, 2750);
+      });
+
+      sendAnotherBtn.addEventListener('click', () => {
+        noteInput.value = '';
+        sendMoonBtn.disabled = true;
+        noteDeliveredBox.classList.add('hidden');
+        noteForm.classList.remove('hidden');
+      });
+
+      /* ======================================================================
+         FINALE: LINE-BY-LINE REVEAL & SECRET FINAL LETTER MODAL
+         ====================================================================== */
+      document.getElementById('finale-moon-slot').innerHTML = createLuminousMoonHTML(145, tonightMoon.phaseFraction);
+      const finalLinesWrap = document.getElementById('final-lines-wrap');
+      const finalClosingWrap = document.getElementById('final-closing-wrap');
+      const openLetterBtn = document.getElementById('open-secret-letter-btn');
+      const letterModal = document.getElementById('secret-letter-modal');
+      const letterCard = document.getElementById('secret-letter-card');
+      const closeLetterBtn = document.getElementById('close-letter-btn');
+      const letterParasEl = document.getElementById('secret-letter-paragraphs');
+
+      FINAL_LINES.forEach((line) => {
+        const p = document.createElement('p');
+        p.className = 'final-reveal-item font-serif';
+        p.style.fontSize = 'clamp(1.3rem, 3.6vw, 1.8rem)';
+        p.style.color = 'rgba(241,245,249,0.95)';
+        p.textContent = line;
+        finalLinesWrap.appendChild(p);
+      });
+
+      SECRET_LETTER_PARAGRAPHS.forEach((para, idx) => {
+        const p = document.createElement('p');
+        p.textContent = para;
+        if (idx === 0) {
+          p.style.color = '#f3d89c';
+          p.style.fontSize = 'clamp(1.5rem, 3.8vw, 1.85rem)';
+        }
+        letterParasEl.appendChild(p);
+      });
+
+      let finaleStarted = false;
+      function startFinaleReveal() {
+        if (finaleStarted) return;
+        finaleStarted = true;
+        const items = [
+          ...finalLinesWrap.querySelectorAll('.final-reveal-item'),
+          finalClosingWrap,
+          openLetterBtn
+        ];
+        items.forEach((el, idx) => {
+          setTimeout(() => el.classList.add('visible'), 300 + idx * 850);
+        });
+      }
+
+      openLetterBtn.addEventListener('click', () => {
+        audioEngine.playChime('secret');
+        letterModal.classList.remove('hidden');
+      });
+
+      function closeLetterModal() {
+        letterModal.classList.add('hidden');
+      }
+      closeLetterBtn.addEventListener('click', closeLetterModal);
+      letterModal.addEventListener('click', (e) => {
+        if (!letterCard.contains(e.target)) closeLetterModal();
+      });
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !letterModal.classList.contains('hidden')) closeLetterModal();
+      });
+
+      /* ======================================================================
+         MOONLIGHT POSTCARD GENERATOR (1080 x 1620 — 17 DECEMBER 2026)
+         ====================================================================== */
+      const postcardCanvas = document.getElementById('postcard-canvas');
+      const includeNoteLabel = document.getElementById('include-note-label');
+      const includeNoteCheckbox = document.getElementById('include-note-checkbox');
+      const downloadPostcardBtn = document.getElementById('download-postcard-btn');
+      const downloadStatusMsg = document.getElementById('download-status-msg');
+
+      function renderPostcard() {
+        const ctx = postcardCanvas.getContext('2d');
+        if (!ctx) return;
+
+        const W = 1080, H = 1620;
+        postcardCanvas.width = W;
+        postcardCanvas.height = H;
+
+        // 1. Midnight-navy to lavender sky
+        const bg = ctx.createLinearGradient(0, 0, 0, H);
+        bg.addColorStop(0, '#050816');
+        bg.addColorStop(0.45, '#0d1333');
+        bg.addColorStop(0.82, '#171940');
+        bg.addColorStop(1, '#0b0f26');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+
+        const neb = ctx.createRadialGradient(W * 0.5, H * 0.34, 40, W * 0.5, H * 0.34, 520);
+        neb.addColorStop(0, 'rgba(196, 181, 253, 0.22)');
+        neb.addColorStop(0.5, 'rgba(245, 198, 223, 0.08)');
+        neb.addColorStop(1, 'rgba(5, 8, 22, 0)');
+        ctx.fillStyle = neb;
+        ctx.fillRect(0, 0, W, H);
+
+        // 2. Deterministic stars
+        let seed = 42;
+        function rand() {
+          seed = (seed * 16807) % 2147483647;
+          return (seed - 1) / 2147483646;
+        }
+        for (let i = 0; i < 220; i++) {
+          ctx.beginPath();
+          ctx.arc(rand() * W, rand() * H, rand() * 2.2 + 0.5, 0, Math.PI * 2);
+          ctx.fillStyle = i % 5 === 0 ? '#f3d89c' : '#e8eef8';
+          ctx.globalAlpha = rand() * 0.7 + 0.2;
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        // 3. Champagne-gold ornamental border
+        ctx.strokeStyle = 'rgba(243, 216, 156, 0.45)';
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(48, 48, W - 96, H - 96);
+        ctx.strokeStyle = 'rgba(196, 181, 253, 0.22)';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(64, 64, W - 128, H - 128);
+
+        // 4. Title
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#f3d89c';
+        ctx.font = '500 26px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('✦  CELESTIAL KEEPSAKE  ✦', W / 2, 145);
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'italic 74px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText('Under the Same Moon', W / 2, 240);
+
+        // 5. Realistic Moon in December 17, 2026 Phase
+        const mx = W / 2, my = 525, mr = 165;
+        const halo = ctx.createRadialGradient(mx, my, mr * 0.8, mx, my, mr * 1.9);
+        halo.addColorStop(0, 'rgba(232, 238, 248, 0.34)');
+        halo.addColorStop(0.5, 'rgba(196, 181, 253, 0.14)');
+        halo.addColorStop(1, 'rgba(5, 8, 22, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(mx, my, mr * 1.9, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(mx, my, mr, 0, Math.PI * 2);
+        ctx.fillStyle = '#121738';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(196, 181, 253, 0.3)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        const f = reunionMoon.phaseFraction;
+        const ang = f * Math.PI * 2;
+        const isWaxing = f <= 0.5;
+        const rx = Math.abs(Math.cos(ang)) * mr;
+        const isGibbous = f > 0.25 && f < 0.75;
+
+        ctx.save();
+        ctx.beginPath();
+        if (f > 0.01 && f < 0.99) {
+          if (Math.abs(f - 0.5) < 0.01) {
+            ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          } else {
+            ctx.arc(mx, my, mr, -Math.PI / 2, Math.PI / 2, !isWaxing);
+            ctx.ellipse(mx, my, rx, mr, 0, Math.PI / 2, -Math.PI / 2, isWaxing ? !isGibbous : isGibbous);
+          }
+          ctx.closePath();
+          ctx.clip();
+
+          const surf = ctx.createRadialGradient(mx - 45, my - 45, 20, mx, my, mr * 1.2);
+          surf.addColorStop(0, '#ffffff');
+          surf.addColorStop(0.55, '#ede8ff');
+          surf.addColorStop(1, '#bcb3e3');
+          ctx.fillStyle = surf;
+          ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+
+          ctx.fillStyle = 'rgba(155, 145, 198, 0.25)';
+          ctx.beginPath(); ctx.ellipse(mx - 48, my - 38, 36, 26, -0.3, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(mx + 42, my - 15, 42, 30, 0.25, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.ellipse(mx - 10, my + 55, 32, 20, -0.15, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+
+        // 6. Reunion Date & Lunar Phase Label
+        ctx.fillStyle = '#f3d89c';
+        ctx.font = '500 28px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('WE MET AGAIN  ·  17 DECEMBER 2026', W / 2, 775);
+
+        ctx.fillStyle = '#c4b5fd';
+        ctx.font = 'italic 34px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText(`${reunionMoon.phaseName}  •  ${reunionMoon.illumination}% Illuminated`, W / 2, 825);
+
+        // 7. Constellation
+        const pts = [[210, 995], [355, 925], [485, 975], [615, 905], [740, 985], [870, 920]];
+        ctx.strokeStyle = 'rgba(196, 181, 253, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath();
+        pts.forEach(([px, py], i) => (i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py)));
+        ctx.stroke();
+        ctx.setLineDash([]);
+        pts.forEach(([px, py]) => {
+          ctx.beginPath();
+          ctx.arc(px, py, 6.5, 0, Math.PI * 2);
+          ctx.fillStyle = '#f3d89c';
+          ctx.fill();
+        });
+
+        // 8. Optional User Message to the Moon
+        if (includeNoteCheckbox.checked && savedMoonNote) {
+          ctx.fillStyle = 'rgba(22, 28, 56, 0.74)';
+          ctx.strokeStyle = 'rgba(243, 216, 156, 0.35)';
+          ctx.lineWidth = 1.5;
+          ctx.beginPath();
+          if (ctx.roundRect) ctx.roundRect(140, 1065, W - 280, 210, 24);
+          else ctx.rect(140, 1065, W - 280, 210);
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = '#f3d89c';
+          ctx.font = '500 20px "Plus Jakarta Sans", sans-serif';
+          ctx.fillText('A NOTE ENTRUSTED TO THE MOON', W / 2, 1110);
+
+          ctx.fillStyle = '#ffffff';
+          ctx.font = 'italic 34px "Cormorant Garamond", Georgia, serif';
+          const words = `"${savedMoonNote}"`.split(/\s+/);
+          const lines = [];
+          let cur = '';
+          words.forEach((word) => {
+            const test = cur ? `${cur} ${word}` : word;
+            if (ctx.measureText(test).width > W - 360) {
+              lines.push(cur);
+              cur = word;
+            } else {
+              cur = test;
+            }
+          });
+          if (cur) lines.push(cur);
+          lines.slice(0, 3).forEach((l, i) => ctx.fillText(l, W / 2, 1165 + i * 44));
+        }
+
+        // 9. Closing Line
+        ctx.fillStyle = '#f3d89c';
+        ctx.font = 'italic 42px "Cormorant Garamond", Georgia, serif';
+        ctx.fillText('Somewhere under the same moon,', W / 2, 1410);
+        ctx.fillText('always wishing you well.', W / 2, 1465);
+
+        ctx.fillStyle = 'rgba(232, 238, 248, 0.55)';
+        ctx.font = '400 22px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText('✦  OUR LITTLE UNIVERSE  ✦', W / 2, 1530);
+      }
+
+      renderPostcard();
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(renderPostcard);
+      }
+
+      includeNoteCheckbox.addEventListener('change', renderPostcard);
+
+      downloadPostcardBtn.addEventListener('click', () => {
+        audioEngine.playChime('arrive');
+        const filename = 'under-the-same-moon-17-dec-2026.png';
+        function triggerDownload(href, revoke) {
+          const a = document.createElement('a');
+          a.href = href;
+          a.download = filename;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          if (revoke) setTimeout(() => URL.revokeObjectURL(href), 1500);
+          downloadStatusMsg.textContent = '✓ Postcard saved to your device ✨';
+          setTimeout(() => { downloadStatusMsg.textContent = ''; }, 4000);
+        }
+
+        if (postcardCanvas.toBlob) {
+          postcardCanvas.toBlob((blob) => {
+            if (blob) triggerDownload(URL.createObjectURL(blob), true);
+            else triggerDownload(postcardCanvas.toDataURL('image/png'), false);
+          }, 'image/png');
+        } else {
+          triggerDownload(postcardCanvas.toDataURL('image/png'), false);
+        }
+      });
+
+      /* ======================================================================
+         REPLAY ENTIRE EXPERIENCE
+         ====================================================================== */
+      document.getElementById('replay-all-btn').addEventListener('click', () => {
+        audioEngine.playChime('moon');
+        enteredUniverse = false;
+        clearTimeout(goldenShowTimer);
+        clearTimeout(goldenHideTimer);
+        goldenWrap.classList.add('hidden');
+        goldenToast.classList.add('hidden');
+        letterModal.classList.add('hidden');
+        mainStorybook.classList.add('hidden');
+        openingVeil.classList.remove('hidden');
+        currentSkyTone = 'early';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        runOpeningSequence();
+      });
+    })();
+  </script>
+</body>
+</html>
